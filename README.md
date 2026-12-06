@@ -2,6 +2,8 @@
 
 건국대학교 교육공학 전공, 영어교육 다전공, 교직 이수를 한 화면에서 보는 정적 웹사이트다. 서버는 없고, 수정한 내용은 브라우저에만 저장된다.
 
+사이트 주소는 https://bettylee0531.github.io/graduation_roadmap/ 이다.
+
 ## 실행
 
 ```bash
@@ -15,12 +17,16 @@ npm run dev
 npm run build
 ```
 
-결과물은 `dist/`에 생긴다.
-
-## Netlify
-
-저장소를 Netlify에 연결하면 `netlify.toml`의 설정으로 배포된다. 빌드 명령은 `npm run build`, 공개 폴더는 `dist`다.
+결과물은 `dist/`에 생긴다. 화면 이동은 주소의 `#`을 쓰므로 새로고침에도 별도 서버 설정이 필요 없다.
 
 ## GitHub Pages
 
-선택 사항이다. 페이지 주소가 `https://bettylee0531.github.io/저장소이름/`이면 `vite.config.ts`의 `base`를 `/저장소이름/`으로 맞춘 뒤 `dist/`를 올리면 된다. 화면 이동은 주소의 `#`을 쓰므로 별도 리다이렉트는 필요 없다.
+1. 저장소에서 Settings, Pages로 간다.
+2. Source를 GitHub Actions로 고른다.
+3. `main`에 push하거나 파일을 올리면 `.github/workflows/deploy.yml`이 빌드하고 배포한다.
+4. Actions 탭에서 초록색 완료를 확인한다. 위 주소로 열린다.
+
+`.github`는 숨김 폴더다. 웹에서 업로드할 때 빠지기 쉽다.
+
+- 폴더를 끌어다 놓으면 `.github`도 함께 올라간다. 압축을 푼 프로젝트 폴더를 통째로 넣으면 된다.
+- 파일만 고를 때는 숨김 폴더가 빠질 수 있다. 그때는 Add file, Create new file을 누르고 경로에 `.github/workflows/deploy.yml`을 입력한 뒤 같은 내용의 워크플로를 붙여 넣는다.
