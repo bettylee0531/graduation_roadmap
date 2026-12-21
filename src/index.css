@@ -206,6 +206,17 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .notice { margin-bottom: 12px; }
 .table-wrap { overflow-x: auto; }
 .small-status { border: 1px solid var(--line-2); border-radius: 8px; padding: 3px 6px; background: #fff; font-size: 12px; }
+.table-select {
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 3px 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  min-width: 4.75rem;
+  max-width: 100%;
+}
 .editor { margin-top: 12px; }
 
 @media print {
@@ -214,4 +225,14 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
   .view:first-of-type { page-break-before: auto; }
   body { background: #fff; }
   .card, .bar-row, .term { box-shadow: none; }
+  .table-select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    min-width: 0;
+    font-weight: 650;
+    color: var(--ink);
+  }
 }
