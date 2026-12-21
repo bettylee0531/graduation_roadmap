@@ -1,10 +1,28 @@
 import { useMemo, useState } from "react";
-import { GROUP_LABELS, TERMS } from "../data/types.ts";
-import type { AppState, PlacementStatus, TermId } from "../data/types.ts";
+import { GRADE_LETTERS, GROUP_LABELS, TERMS } from "../data/types.ts";
+import type { AppState, Placement, PlacementStatus, TermId } from "../data/types.ts";
 import { coursesIn, filled, metricById, tagsOf } from "../lib/engine.ts";
 import type { Average, Report } from "../lib/engine.ts";
 import { parsePaste } from "../lib/paste.ts";
-import { bucketDone, bucketPlan, fmt, fmtGpa, groupClass, Kpi, ProgressBar, StatusPill } from "./parts.tsx";
+import { bucketDone, bucketPlan, fmt, fmtGpa, groupClass, Kpi, ProgressBar, statusLabel } from "./parts.tsx";
+
+const STATUS_OPTIONS: PlacementStatus[] = ["completed", "in_progress", "planned"];
+
+function calculatorGrades(state: AppState, current: string | null) {
+  const known = GRADE_LETTERS.filter(
+    (grade) => grade !== "P" && (grade in state.scales.toGpa || grade in state.scales.to100),
+  );
+  const extras = [...new Set([...Object.keys(state.scales.toGpa), ...Object.keys(state.scales.to100)])].filter(
+    (grade) => !known.includes(grade as (typeof GRADE_LETTERS)[number]),
+  );
+  const grades = [...known, ...extras];
+  if (current && !grades.includes(current)) grades.push(current);
+  return grades;
+}
+
+function patchPlacement(placements: Placement[], courseId: string, next: Partial<Placement>) {
+  return placements.map((item) => (item.courseId === courseId ? { ...item, ...next } : item));
+}
 
 function gpaText(item: Average | null) {
   if (!item) return "성적 있는 이수 과목이 없습니다.";
@@ -80,6 +98,27 @@ export function DashboardView({
       (missed.length ? ` 목록에 없는 줄: ${missed.join(" / ")}.` : "");
     setPasteResult(message);
     onToast(`${added}과목을 넣었습니다.`);
+  }
+
+  function setGrade(courseId: string, grade: string | null) {
+    setState((prev) => ({
+      ...prev,
+      placements: prev.placements.map((item) => {
+        if (item.courseId !== courseId) return item;
+        const next: Placement = { ...item, grade };
+        if (grade && (item.status === "in_progress" || item.status === "planned")) {
+          next.status = "completed";
+        }
+        return next;
+      }),
+    }));
+  }
+
+  function setStatus(courseId: string, status: PlacementStatus) {
+    setState((prev) => ({
+      ...prev,
+      placements: patchPlacement(prev.placements, courseId, { status }),
+    }));
   }
 
   function exportTable() {
@@ -261,7 +300,7 @@ export function DashboardView({
 
       <div className="section-h">
         <h2>성적 입력</h2>
-        <p>과목명과 성적을 붙여 넣으면 목록과 맞춰 분류합니다.</p>
+        <p>표에서 성적과 상태를 바로 고치거나, 과목명과 성적을 붙여 넣어 분류합니다.</p>
       </div>
       <div className="card">
         <div className="grid-2">
@@ -349,9 +388,34 @@ export function DashboardView({
                         <span className={`pill ${groupClass(course?.group)}`}>{course ? GROUP_LABELS[course.group] : "—"}</span>
                       </td>
                       <td className="num">{course?.credits ?? ""}</td>
-                      <td>{item.grade ?? "—"}</td>
                       <td>
-                        <StatusPill status={item.status} />
+                        <select
+                          className="table-select"
+                          aria-label={`${course?.name ?? item.courseId} 성적`}
+                          value={item.grade ?? ""}
+                          onChange={(event) => setGrade(item.courseId, event.target.value || null)}
+                        >
+                          <option value="">—</option>
+                          {calculatorGrades(state, item.grade).map((grade) => (
+                            <option key={grade} value={grade}>
+                              {grade}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <select
+                          className="table-select"
+                          aria-label={`${course?.name ?? item.courseId} 상태`}
+                          value={item.status}
+                          onChange={(event) => setStatus(item.courseId, event.target.value as PlacementStatus)}
+                        >
+                          {STATUS_OPTIONS.map((status) => (
+                            <option key={status} value={status}>
+                              {statusLabel(status)}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td className="sub">{notes.length ? notes.join(" · ") : "—"}</td>
                       <td>
