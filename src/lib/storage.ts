@@ -1,11 +1,15 @@
 import { defaultState } from "../data/content.ts";
-import type { AppState } from "../data/types.ts";
+import type { AppState, Course, DateItem, Placement, TermId } from "../data/types.ts";
+import { TERMS } from "../data/types.ts";
 
-export const STORAGE_KEY = "yukyung-roadmap-v2";
+export const STORAGE_KEY = "yukyung-roadmap-v3";
+const LEGACY_KEYS = ["yukyung-roadmap-v2"];
+
+const TERM_IDS = new Set(TERMS.map((term) => term.id));
 
 export function loadState(): { state: AppState; error: string | null } {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) ?? LEGACY_KEYS.map((key) => localStorage.getItem(key)).find(Boolean);
     if (!raw) return { state: defaultState(), error: null };
     return { state: normalize(JSON.parse(raw)), error: null };
   } catch {
@@ -17,24 +21,38 @@ export function saveState(state: AppState) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
+function isTermId(value: string): value is TermId {
+  return TERM_IDS.has(value as TermId);
+}
+
 export function normalize(value: unknown): AppState {
   if (!value || typeof value !== "object") throw new Error("형식이 아닙니다.");
-  const parsed = value as Partial<AppState>;
+  const parsed = value as Partial<AppState> & { version?: number };
   if (!Array.isArray(parsed.placements)) throw new Error("수강 계획이 없습니다.");
   const base = defaultState();
+  const placements: Placement[] = parsed.placements.flatMap((item) => {
+    if (!item || typeof item.courseId !== "string" || typeof item.term !== "string" || !isTermId(item.term)) return [];
+    const status = item.status === "completed" || item.status === "in_progress" || item.status === "planned" ? item.status : "planned";
+    return [{ courseId: item.courseId, term: item.term, status, grade: item.grade ?? null }];
+  });
+  const dates: DateItem[] = Array.isArray(parsed.dates)
+    ? parsed.dates.filter((item) => item && typeof item.id === "string" && typeof item.date === "string" && typeof item.title === "string")
+    : base.dates;
+  const customCourses: Course[] = Array.isArray(parsed.customCourses) ? parsed.customCourses : [];
   return {
-    version: 1,
-    placements: parsed.placements.filter(
-      (item) => item && typeof item.courseId === "string" && typeof item.term === "string",
-    ),
-    customCourses: Array.isArray(parsed.customCourses) ? parsed.customCourses : [],
-    targets: { ...base.targets, ...(parsed.targets ?? {}) },
+    version: 2,
+    placements,
+    customCourses,
+    targets: { ...base.targets, ...parsed.targets },
     scales: {
-      to100: { ...base.scales.to100, ...(parsed.scales?.to100 ?? {}) },
-      toGpa: { ...base.scales.toGpa, ...(parsed.scales?.toGpa ?? {}) },
+      to100: { ...base.scales.to100, ...parsed.scales?.to100 },
+      toGpa: { ...base.scales.toGpa, ...parsed.scales?.toGpa },
     },
-    nonCredit: { ...base.nonCredit, ...(parsed.nonCredit ?? {}) },
+    nonCredit: { ...base.nonCredit, ...parsed.nonCredit },
     tagOverrides: parsed.tagOverrides ?? {},
-    extraCredit: { ...base.extraCredit, ...(parsed.extraCredit ?? {}) },
+    extraCredit: { ...base.extraCredit, ...parsed.extraCredit },
+    termCaps: parsed.termCaps ?? {},
+    englishScores: { ...base.englishScores, ...parsed.englishScores },
+    dates,
   };
 }

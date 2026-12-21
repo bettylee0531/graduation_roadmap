@@ -1,20 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AppState } from "./data/types.ts";
 import { evaluate } from "./lib/engine.ts";
-import { loadState, normalize, saveState } from "./lib/storage.ts";
-import { ChecklistView } from "./ui/ChecklistView.tsx";
+import { loadState, saveState } from "./lib/storage.ts";
+import { CoursesView } from "./ui/CoursesView.tsx";
 import { DashboardView } from "./ui/DashboardView.tsx";
-import { GradesView } from "./ui/GradesView.tsx";
 import { PlannerView } from "./ui/PlannerView.tsx";
 import { SettingsView } from "./ui/SettingsView.tsx";
-import { SummaryView } from "./ui/SummaryView.tsx";
+import { TeachView } from "./ui/TeachView.tsx";
 
 const tabs = [
-  ["summary", "정리본"],
-  ["dashboard", "졸업요건"],
+  ["dash", "대시보드"],
   ["plan", "수강 계획"],
-  ["check", "교직 체크"],
-  ["grades", "성적"],
+  ["teach", "교직·자격"],
+  ["courses", "과목"],
   ["settings", "설정"],
 ] as const;
 
@@ -22,13 +20,15 @@ type TabId = (typeof tabs)[number][0];
 
 function tabFromHash(): TabId {
   const id = location.hash.replace("#", "");
-  return tabs.some((item) => item[0] === id) ? (id as TabId) : "dashboard";
+  return tabs.some((item) => item[0] === id) ? (id as TabId) : "dash";
 }
 
 export default function App() {
-  const [state, setState] = useState<AppState>(() => loadState().state);
-  const [notice, setNotice] = useState<string | null>(() => loadState().error);
+  const [boot] = useState(() => loadState());
+  const [state, setState] = useState<AppState>(boot.state);
+  const [notice] = useState<string | null>(boot.error);
   const [tab, setTab] = useState<TabId>(tabFromHash);
+  const [toast, setToast] = useState<string | null>(null);
   const report = useMemo(() => evaluate(state), [state]);
 
   useEffect(() => saveState(state), [state]);
@@ -37,66 +37,60 @@ export default function App() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
-  function download() {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "yukyung-roadmap.json";
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function upload(file: File) {
-    file.text().then((text) => {
-      try {
-        setState(normalize(JSON.parse(text)));
-        setNotice("가져왔습니다.");
-      } catch {
-        setNotice("JSON을 읽지 못했습니다.");
-      }
-    });
+  function show(next: TabId) {
+    setTab(next);
+    location.hash = next;
   }
 
   return (
-    <div className="app-shell">
-      <header className="app-header print-plain">
-        <p className="text-sm text-[#d5e4db]">건국대학교 · 교육공학 · 영어교육 · 28-2 졸업</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">유경의 졸업 로드맵</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#d5e4db]">26-2까지 {report.totalThrough262}학점. 교직 22학점, 학기당 19학점.</p>
-        <div className="no-print mt-4 flex flex-wrap gap-2">
-          <button className="rounded-full bg-white px-3 py-1.5 text-sm text-pine" type="button" onClick={download}>보내기</button>
-          <label className="rounded-full bg-white px-3 py-1.5 text-sm text-pine">
-            가져오기
-            <input className="sr-only" type="file" accept="application/json" onChange={(event) => { const file = event.target.files?.[0]; if (file) upload(file); }} />
-          </label>
-          <button className="rounded-full border border-[#d5e4db] px-3 py-1.5 text-sm" type="button" onClick={() => window.print()}>인쇄</button>
+    <div className="app">
+      <header className="top">
+        <div className="top-inner">
+          <div className="brand">
+            <h1>유경의 졸업 로드맵</h1>
+            <p>건국대 교육공학 주전공 · 영어교육 다전공 · 교직 · 2029년 2월 졸업 예정</p>
+          </div>
+          <nav className="tabs" role="tablist">
+            {tabs.map(([id, label]) => (
+              <button
+                key={id}
+                className="tab"
+                role="tab"
+                type="button"
+                aria-selected={tab === id}
+                onClick={() => show(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
         </div>
       </header>
-      {notice ? <p className="no-print mt-3 rounded-xl bg-clay px-3 py-2 text-sm">{notice}</p> : null}
-      <nav className="app-nav no-print mt-4 flex gap-2 overflow-x-auto">
-        {tabs.map(([id, label]) => (
-          <a
-            key={id}
-            className={tab === id ? "shrink-0 rounded-full bg-ink px-4 py-2 text-sm text-white" : "shrink-0 rounded-full bg-white px-4 py-2 text-sm"}
-            href={`#${id}`}
-            aria-current={tab === id ? "page" : undefined}
-            onClick={() => setTab(id)}
-          >
-            {label}
-            {id === "plan" && report.warnings.some((item) => item.tone === "bad") ? " · 경고" : ""}
-          </a>
-        ))}
-      </nav>
-      <main className="mt-6">
-        <section className={tab === "summary" ? "view" : "view is-hidden"}><SummaryView /></section>
-        <section className={tab === "dashboard" ? "view" : "view is-hidden"}><DashboardView report={report} /></section>
-        <section className={tab === "plan" ? "view" : "view is-hidden"}><PlannerView state={state} setState={setState} report={report} /></section>
-        <section className={tab === "check" ? "view" : "view is-hidden"}><ChecklistView state={state} setState={setState} report={report} /></section>
-        <section className={tab === "grades" ? "view" : "view is-hidden"}><GradesView state={state} setState={setState} report={report} /></section>
-        <section className={tab === "settings" ? "view" : "view is-hidden"}><SettingsView state={state} setState={setState} /></section>
+      <main className="wrap">
+        {notice ? <p className="alert notice no-print">{notice}</p> : null}
+        <section className={tab === "dash" ? "view on" : "view"} id="view-dash">
+          <DashboardView state={state} setState={setState} report={report} onToast={setToast} />
+        </section>
+        <section className={tab === "plan" ? "view on" : "view"} id="view-plan">
+          <PlannerView state={state} setState={setState} report={report} />
+        </section>
+        <section className={tab === "teach" ? "view on" : "view"} id="view-teach">
+          <TeachView state={state} setState={setState} report={report} />
+        </section>
+        <section className={tab === "courses" ? "view on" : "view"} id="view-courses">
+          <CoursesView state={state} />
+        </section>
+        <section className={tab === "settings" ? "view on" : "view"} id="view-settings">
+          <SettingsView state={state} setState={setState} onToast={setToast} />
+        </section>
       </main>
+      <div className={toast ? "toast show" : "toast"}>{toast}</div>
     </div>
   );
 }

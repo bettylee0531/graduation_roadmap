@@ -1,4 +1,12 @@
-import type { AppState, GradeScales, NonCreditState, Placement, RequirementTargets } from "./types.ts";
+import type {
+  AppState,
+  DateItem,
+  EnglishScores,
+  GradeScales,
+  NonCreditState,
+  Placement,
+  RequirementTargets,
+} from "./types.ts";
 
 export interface FactItem {
   title: string;
@@ -19,12 +27,12 @@ export const confirmedDecisions: FactItem[] = [
     body: "교직이론 12학점, 교직소양 6학점, 교육실습 영역 4학점을 합쳐 22학점이다. 교육실습 영역은 교육실습 2학점, 교육봉사1 1학점, 현장참관실습 1학점이다. 교육봉사2는 넣지 않는다.",
   },
   {
-    title: "26-2 영어작문은 원어강의",
-    body: "26-2 영어작문만 영어교육 다전공 원어강의다. 통과하면 그 요건이 채워진다. 영어 과목명만으로 다른 과목을 원어로 치지 않는다.",
+    title: "원어강의",
+    body: "영어교육 원어강의는 26-2 영어작문으로 충족한다. 교육공학은 미래사회와교육을 수강할 예정이다. 영어 과목명만으로 다른 과목을 원어로 치지 않는다.",
   },
   {
-    title: "교육공학 원어강의는 면제",
-    body: "학사운영세칙 제2조의2 제1항(2026.7.14. 개정)으로 교육공학은 원어강의 요건이 면제된다. 그래도 1학기 과목 미래사회와교육을 원어강의로 자발 수강한다. 권장 계획의 27-1에 넣었다.",
+    title: "교육공학 원어강의는 미래사회와교육",
+    body: "영어교육 원어강의는 26-2 영어작문으로 충족한다. 교육공학은 미래사회와교육을 원어강의로 수강할 예정이며, 권장 계획의 27-1에 넣었다. 학사운영세칙 제2조의2 제1항(2026.7.14. 개정)으로 교육공학 원어 요건 면제 여부도 함께 적어 두었다.",
   },
   {
     title: "교육공학 졸업작품·실기는 나중에 따로 제출",
@@ -44,15 +52,15 @@ export const confirmedDecisions: FactItem[] = [
   },
   {
     title: "비교과 횟수",
-    body: "적·인성검사 2회 중 1회, 응급처치·심폐소생술 2회 중 0회, 성인지교육 4회 중 1회를 마쳤다.",
+    body: "2026-12-01 기준 적·인성검사 2회 중 1회, 응급처치·심폐소생술 2회 중 0회, 성인지교육 4회 중 1회, 교육봉사1 30시간 중 20시간이다. 교육공학 졸업작품은 구글 드라이브로 제출하고, 영어 공인성적은 아직 입력 전이다.",
   },
   {
     title: "남은 학기와 교직다전공 신청",
-    body: "남은 정규학기는 27-1, 27-2, 28-1, 28-2이고 28-2에 졸업한다. 정규학기 기본 상한은 19학점이다. 직전 재학학기에 15학점 이상, 평점 3.7 이상이면 추가학점으로 22학점까지 들을 수 있다. 교직다전공은 2027년 4월에 신청한다.",
+    body: "2026 편입생이며 24학번 기준으로 1년을 더 다녀 2029년 2월 졸업 예정이다. 남은 정규학기는 27-1, 27-2, 28-1, 28-2이고 28-2에 졸업한다. 정규학기 기본 상한은 19학점이다. 직전 재학학기에 15학점 이상, 평점 3.7 이상이면 추가학점으로 22학점까지 들을 수 있다. 교직다전공은 2027년 4월에 신청한다.",
   },
   {
     title: "편입 76학점에는 전공이 없다",
-    body: "인정된 76학점은 모두 교양이다. 교육공학이나 영어교육 전공 학점은 들어 있지 않다. 26-1 19학점과 26-2 22학점을 더하면 117학점이다.",
+    body: "인정된 76학점은 전공이 아니다. 시트1의 전체 198은 기존인정 76 + 교공 50 + 영교 50 + 교직 22다. 26-1 19학점과 26-2 22학점을 더하면 117학점이다.",
   },
   {
     title: "영어교육 전필 21학점은 50학점 안에 있다",
@@ -62,20 +70,12 @@ export const confirmedDecisions: FactItem[] = [
 
 export const openQuestions: FactItem[] = [
   {
-    title: "교육학 교과교육론의 과목명",
-    body: "교과교육은 표시과목마다 3과목이다. 교육공학논리및논술과 교육공학교재연구및지도법은 이름상 논리및논술, 교재연구및지도법에 대응한다. ‘교육학 교육론’에 해당하는 교육공학과 과목은 2024 교육과정표에 같은 이름이 없다.",
-  },
-  {
-    title: "교육학 기본이수 7개 영역의 공식 대응",
-    body: "요건은 7과목, 21학점이다. 교육방법및교육공학이 관련 영역을 채운다는 점은 확인됐다. 나머지 영역을 어떤 전공 과목·교직 과목으로 채우는지는 학과 기본이수표로 확정해야 한다. 화면의 기본이수 태그는 본인 시트의 ‘필’ 표시와 ‘교육공학과 기본이수’ 표기를 따른 것이며, 과목을 눌러 태그를 고칠 수 있다.",
-  },
-  {
     title: "letter 성적을 100점 만점으로 바꾸는 표",
-    body: "전공 75점, 교직 80점 비교에 쓰는 환산표는 공식 표를 확인하지 못했다. 성적 화면의 숫자는 가정이고, 그 화면에서 바로 고칠 수 있다.",
+    body: "전공 75점, 교직 80점 비교에 쓰는 환산표는 공식 표를 확인하지 못했다. 설정 화면의 숫자는 가정이고 바로 고칠 수 있다.",
   },
   {
     title: "교육공학 선수과목",
-    body: "영어교육 선수 체인만 시트에 있다. 교육공학 과목의 선수 체인은 확인된 목록이 없어 경고를 걸지 않았다.",
+    body: "영어교육 선수 체인만 시트에 있다. 교육공학 과목의 선수 체인은 확인된 목록이 없어 경고를 걸지 않았다. 영어교육 선수는 졸업 필수 과목 목록이 아니라, 뒤 과목을 들을 때 앞 과목을 먼저 이수해야 하는 순서 조건이다.",
   },
   {
     title: "현장참관실습 개설 학기",
@@ -93,9 +93,9 @@ export const prereqChains: string[][] = [
 
 export const sources: Array<{ label: string; href: string; note: string }> = [
   {
-    label: "본인 시트 「수강신청 & 졸업로드맵」",
+    label: "본인 시트 「졸업학점계산」",
     href: "https://docs.google.com/spreadsheets/d/1k0Fy0G476bGlhdoZyl7IAo99l7C4wDLZ5ImT5JCAiSc/edit",
-    note: "수강 학기, 성적, 선수과목 메모, 과목 목록. 2026-12-02 수정본.",
+    note: "시트1 졸업요건·수강, 시트3 2024·2026 교공 및 영교 목록, 시트2 2024 교공 영문명. 학점 계산의 기준.",
   },
   {
     label: "2025 요람, 교육공학과 졸업요건",
@@ -135,32 +135,42 @@ export const sources: Array<{ label: string; href: string; note: string }> = [
 ];
 
 export const DEFAULT_TARGETS: RequirementTargets = {
-  totalCredits: 140,
+  totalCredits: 198,
   transferCredits: 76,
   edutechMajor: 50,
   edutechRequiredCourses: 7,
+  edutechElective: 29,
   englishMajor: 50,
+  englishRequiredInside: 21,
+  englishElective: 29,
   eduBasicCourses: 7,
-  eduBasicCredits: 21,
-  engBasicCourses: 7,
-  engBasicCredits: 21,
+  eduBasicCredits: 22,
+  engBasicCourses: 9,
+  engBasicCredits: 27,
   subjectEduCourses: 3,
-  subjectEduCredits: 8,
+  subjectEduCredits: 9,
   theoryCredits: 12,
   theoryCourses: 6,
   dispositionCredits: 6,
   practiceCredits: 4,
   teachingTotal: 22,
-  nativeEdutech: 0,
+  nativeEdutech: 1,
   nativeEnglish: 1,
   majorScore: 75,
   teachingScore: 80,
   regularCreditCap: 19,
+  extraCreditBonus: 3,
+  extraCreditGpa: 3.7,
+  extraCreditMinCredits: 15,
   serviceHours: 30,
   personality: 2,
   firstAid: 2,
   gender: 4,
   seniorTerm: "28-1",
+  toeic: 850,
+  toefl: 98,
+  ielts: 7,
+  teps: 337,
 };
 
 export const DEFAULT_TO_100: Record<string, number> = {
@@ -201,6 +211,20 @@ export const DEFAULT_NONCREDIT: NonCreditState = {
   doubleMajor: "pending",
 };
 
+export const DEFAULT_ENGLISH_SCORES: EnglishScores = {
+  toeic: "",
+  toefl: "",
+  ielts: "",
+  teps: "",
+};
+
+export const DEFAULT_DATES: DateItem[] = [
+  { id: "d1", date: "2027-04-01", title: "교직다전공(영어) 신청", note: "2027년 4월, 1년에 1번" },
+  { id: "d2", date: "2026-12-01", title: "비학점 요건 기준일", note: "적·인성 1/2, 응급처치 0/2, 성인지 1/4, 교육봉사 20/30시간" },
+  { id: "d3", date: "2027-02-01", title: "서울대 계절학기 성적 반영 확인", note: "교육심리·교육평가·디지털교육 교직 인정" },
+  { id: "d4", date: "2028-03-01", title: "교육실습 신청·이수", note: "4학년 1학기에만 개설" },
+];
+
 function placed(
   courseId: string,
   term: Placement["term"],
@@ -236,12 +260,12 @@ export const DEFAULT_PLACEMENTS: Placement[] = [
   placed("BHFA61438", "27-1", "planned"),
   placed("BHFA48199", "27-1", "planned"),
   placed("BHGA48029", "27-1", "planned"),
-  placed("BHGA54821", "27-1", "planned"),
-  placed("BHFA12938", "27-1", "planned"),
+  placed("BHGA67445", "27-1", "planned"),
+  placed("BHFA61439", "27-1", "planned"),
   placed("BHAA09613", "27-1", "planned"),
 
   placed("BHFA04266", "27-2", "planned"),
-  placed("BHFA04285", "27-2", "planned"),
+  placed("BHFA48188", "27-2", "planned"),
   placed("BHFA48193", "27-2", "planned"),
   placed("BHGA48035", "27-2", "planned"),
   placed("BHGA48032", "27-2", "planned"),
@@ -254,19 +278,23 @@ export const DEFAULT_PLACEMENTS: Placement[] = [
   placed("BHFA48190", "28-1", "planned"),
   placed("BHFA51018", "28-1", "planned"),
   placed("BHAA09565", "28-1", "planned"),
-  placed("BHGA10222", "28-1", "planned"),
+  placed("BHGA67442", "28-1", "planned"),
   placed("BHFA48186", "28-1", "planned"),
   placed("BHFA54640", "28-1", "planned"),
-  placed("BHGA61359", "28-1", "planned"),
+  placed("BHFA61441", "28-1", "planned"),
 
   placed("BHAA09561", "28-s", "planned"),
+  placed("BHAA09564", "28-s", "planned"),
+  placed("BHGA51046", "28-s", "planned"),
+  placed("BHGA67444", "28-s", "planned"),
 
   placed("BHFA48194", "28-2", "planned"),
   placed("BHFA47952", "28-2", "planned"),
   placed("BHAA39610", "28-2", "planned"),
   placed("BHFA54612", "28-2", "planned"),
-  placed("BHGA26015", "28-2", "planned"),
-  placed("BHGA50569", "28-2", "planned"),
+  placed("BHFA61437", "28-2", "planned"),
+  placed("BHFA61440", "28-2", "planned"),
+  placed("BHGA10246", "28-2", "planned"),
   placed("BHGA65746", "28-2", "planned"),
 ];
 
@@ -274,11 +302,12 @@ export const DEFAULT_EXTRA_CREDIT: Partial<Record<Placement["term"], boolean>> =
   "26-2": true,
   "27-2": true,
   "28-1": true,
+  "28-2": true,
 };
 
 export function defaultState(): AppState {
   return {
-    version: 1,
+    version: 2,
     placements: DEFAULT_PLACEMENTS.map((item) => ({ ...item })),
     customCourses: [],
     targets: { ...DEFAULT_TARGETS },
@@ -289,5 +318,8 @@ export function defaultState(): AppState {
     nonCredit: { ...DEFAULT_NONCREDIT },
     tagOverrides: {},
     extraCredit: { ...DEFAULT_EXTRA_CREDIT },
+    termCaps: {},
+    englishScores: { ...DEFAULT_ENGLISH_SCORES },
+    dates: DEFAULT_DATES.map((item) => ({ ...item })),
   };
 }

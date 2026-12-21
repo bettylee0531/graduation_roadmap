@@ -1,37 +1,102 @@
+import type { CourseGroup, PlacementStatus } from "../data/types.ts";
 import type { Bucket } from "../lib/engine.ts";
-import { filled } from "../lib/engine.ts";
 
-export function fmt(value: number) {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+export function fmt(value: number, digits = 1) {
+  const rounded = Math.round(value * 10 ** digits) / 10 ** digits;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(digits);
 }
 
-export function StackBar({ bucket, target }: { bucket: Bucket; target: number }) {
-  const done = filled(bucket);
-  const scale = Math.max(target, done, 1);
-  const width = (part: number) => `${(part / scale) * 100}%`;
+export function fmtGpa(value: number | null | undefined) {
+  return value == null ? "—" : value.toFixed(2);
+}
+
+export function groupClass(group: CourseGroup | undefined) {
+  if (group === "edutech") return "edu";
+  if (group === "english") return "eng";
+  if (group === "teaching") return "teach";
+  if (group === "general") return "gen";
+  if (group === "elective") return "elec";
+  return "muted";
+}
+
+export function statusLabel(status: PlacementStatus) {
+  if (status === "completed") return "이수";
+  if (status === "in_progress") return "수강 중";
+  return "계획";
+}
+
+export function StatusPill({ status }: { status: PlacementStatus }) {
+  const tone = status === "completed" ? "ok" : status === "in_progress" ? "warn" : "";
+  return <span className={`pill ${tone}`}>{statusLabel(status)}</span>;
+}
+
+export function Kpi({
+  label,
+  value,
+  unit,
+  sub,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  sub: string;
+}) {
   return (
-    <div>
-      <div className="flex h-2.5 overflow-hidden rounded-full bg-[#ebe4d6]" aria-hidden="true">
-        <span className="bg-leaf" style={{ width: width(bucket.completed) }} />
-        <span className="bg-[#c9842a]" style={{ width: width(bucket.inProgress) }} />
-        <span className="bg-[#9dbaa8]" style={{ width: width(bucket.planned) }} />
+    <div className="card">
+      <div className="kpi-label">{label}</div>
+      <div className="kpi-num">
+        {value}
+        {unit ? <em>{unit}</em> : null}
       </div>
-      <p className="mt-1.5 text-sm tabular-nums text-stone-600">
-        이수 {fmt(bucket.completed)} · 수강 {fmt(bucket.inProgress)} · 계획 {fmt(bucket.planned)} / {fmt(target)}
-      </p>
+      <div className="kpi-sub">{sub}</div>
     </div>
   );
 }
 
-export function StatusPill({ met, pending }: { met: boolean; pending?: string }) {
-  if (pending) {
-    return <span className="rounded-full bg-clay px-2.5 py-1 text-xs font-medium text-amber">{pending}</span>;
-  }
-  return met ? (
-    <span className="rounded-full bg-moss px-2.5 py-1 text-xs font-medium text-leaf">충족</span>
-  ) : (
-    <span className="rounded-full bg-[#f8e4e0] px-2.5 py-1 text-xs font-medium text-[#8d3b32]">부족</span>
+export function ProgressBar({
+  label,
+  done,
+  plan,
+  need,
+  color,
+  extra,
+}: {
+  label: string;
+  done: number;
+  plan: number;
+  need: number;
+  color: string;
+  extra?: string;
+}) {
+  const n = Math.max(need, 1);
+  const dw = Math.min(100, (Math.max(0, done) / n) * 100);
+  const pw = Math.min(100 - dw, (Math.max(0, plan) / n) * 100);
+  const left = Math.max(0, need - done - plan);
+  return (
+    <div className="bar-row">
+      <div className="bar-head">
+        <b>{label}</b>
+        <span>
+          {fmt(done)} / {fmt(need)}학점
+          {plan ? ` · 계획 ${fmt(plan)}` : ""}
+          {left ? ` · 남음 ${fmt(left)}` : done >= need ? " · 충족" : " · 계획 포함 충족"}
+        </span>
+      </div>
+      <div className="track" style={{ ["--c" as string]: color }}>
+        <i className="done" style={{ width: `${dw}%` }} />
+        <i className="plan" style={{ width: `${pw}%` }} />
+      </div>
+      {extra ? <div className="sub" style={{ marginTop: 6 }}>{extra}</div> : null}
+    </div>
   );
+}
+
+export function bucketDone(bucket: Bucket) {
+  return bucket.completed + bucket.inProgress;
+}
+
+export function bucketPlan(bucket: Bucket) {
+  return bucket.planned;
 }
 
 export function Field({
@@ -46,10 +111,9 @@ export function Field({
   step?: number;
 }) {
   return (
-    <label className="block">
-      <span className="mb-1 block text-sm text-stone-600">{label}</span>
+    <label className="field">
+      {label}
       <input
-        className="w-full rounded-lg border border-line bg-white px-3 py-2 tabular-nums"
         type="number"
         step={step}
         value={value}
@@ -61,3 +125,4 @@ export function Field({
     </label>
   );
 }
+

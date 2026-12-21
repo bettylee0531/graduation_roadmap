@@ -23,10 +23,10 @@ describe("초기 계획", () => {
     expect(report.termCredits["27-1"]).toBe(19);
     expect(report.termCredits["27-2"]).toBe(21);
     expect(report.termCredits["28-1"]).toBe(20);
-    expect(report.termCredits["28-2"]).toBe(19);
+    expect(report.termCredits["28-2"]).toBe(22);
     expect(report.termCredits["27-s"]).toBe(2);
     expect(report.termCredits["27-w"]).toBe(1);
-    expect(report.termCredits["28-s"]).toBe(2);
+    expect(report.termCredits["28-s"]).toBe(10);
     expect(report.termCredits["28-w"]).toBe(0);
     const bad = report.warnings.filter((item) => item.tone === "bad");
     expect(bad).toEqual([]);
@@ -38,9 +38,9 @@ describe("초기 계획", () => {
   it("전공과 교직을 따로 센다", () => {
     expect(filled(metricById(report, "edutech").credits!.bucket)).toBe(51);
     expect(metricById(report, "edutech").met).toBe(true);
-    expect(filled(metricById(report, "english").credits!.bucket)).toBe(57);
-    expect(filled(metricById(report, "teaching-total").credits!.bucket)).toBe(22);
-    expect(filled(metricById(report, "theory").credits!.bucket)).toBe(12);
+    expect(filled(metricById(report, "english").credits!.bucket)).toBe(66);
+    expect(filled(metricById(report, "teaching-total").credits!.bucket)).toBe(24);
+    expect(filled(metricById(report, "theory").credits!.bucket)).toBe(14);
     expect(filled(metricById(report, "disposition").credits!.bucket)).toBe(6);
     expect(filled(metricById(report, "practice").credits!.bucket)).toBe(4);
     expect(metricById(report, "edutech-required").met).toBe(true);
@@ -54,13 +54,16 @@ describe("초기 계획", () => {
   });
 
   it("영어 기본이수와 교과교육, 원어 상태를 구분한다", () => {
-    expect(filled(metricById(report, "basic-eng").count!.bucket)).toBe(7);
-    expect(filled(metricById(report, "basic-eng").credits!.bucket)).toBe(21);
+    expect(filled(metricById(report, "basic-eng").count!.bucket)).toBe(9);
+    expect(filled(metricById(report, "basic-eng").credits!.bucket)).toBe(27);
     expect(filled(metricById(report, "subject-english").credits!.bucket)).toBe(9);
     expect(metricById(report, "subject-english").met).toBe(true);
-    expect(metricById(report, "subject-edutech").met).toBe(false);
+    expect(metricById(report, "subject-edutech").met).toBe(true);
+    expect(metricById(report, "english-required").met).toBe(true);
+    expect(metricById(report, "edutech-elective").met).toBe(true);
     expect(report.nativeEnglishState).toBe("in_progress");
     expect(metricById(report, "native-edutech").met).toBe(true);
+    expect(metricById(report, "english-score").met).toBe(false);
     expect(defaultState().nonCredit).toMatchObject({ personality: 1, firstAid: 0, gender: 1, serviceHours: 20 });
   });
 
@@ -77,6 +80,7 @@ describe("경고", () => {
   it("같은 학기의 선수는 인정하지 않는다", () => {
     const report = evaluate(withMove(defaultState(), "BHFA04266", "27-1"));
     expect(report.warnings.some((item) => item.courseId === "BHFA04266" && item.text.includes("영어교육론"))).toBe(true);
+    expect(report.warnings.some((item) => item.text.includes("순서 조건"))).toBe(true);
   });
 
   it("개설되지 않는 학기면 경고한다", () => {
