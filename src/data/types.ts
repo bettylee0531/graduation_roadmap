@@ -1,4 +1,4 @@
-export type CourseGroup = "edutech" | "english" | "teaching";
+export type CourseGroup = "edutech" | "english" | "teaching" | "general" | "elective";
 
 export type TermId =
   | "26-1"
@@ -26,6 +26,8 @@ export interface Course {
   offered: Array<1 | 2>;
   tags: string[];
   prereqs: string[];
+  aliases?: string[];
+  curriculum?: "2024" | "2026" | "both";
   basicArea?: string;
   seniorSpringOnly?: boolean;
   springOnly?: boolean;
@@ -42,17 +44,17 @@ export interface TermInfo {
 }
 
 export const TERMS: TermInfo[] = [
-  { id: "26-1", label: "26-1", short: "26-1", kind: "regular", semester: 1 },
-  { id: "26-2", label: "26-2", short: "26-2", kind: "regular", semester: 2 },
-  { id: "26-w", label: "26 겨울 · 서울대", short: "26겨울", kind: "season", semester: null },
-  { id: "27-1", label: "27-1", short: "27-1", kind: "regular", semester: 1 },
-  { id: "27-s", label: "27 여름", short: "27여름", kind: "season", semester: null },
-  { id: "27-2", label: "27-2", short: "27-2", kind: "regular", semester: 2 },
-  { id: "27-w", label: "27 겨울", short: "27겨울", kind: "season", semester: null },
-  { id: "28-1", label: "28-1", short: "28-1", kind: "regular", semester: 1 },
-  { id: "28-s", label: "28 여름", short: "28여름", kind: "season", semester: null },
-  { id: "28-2", label: "28-2", short: "28-2", kind: "regular", semester: 2 },
-  { id: "28-w", label: "28 겨울", short: "28겨울", kind: "season", semester: null },
+  { id: "26-1", label: "2026-1", short: "26-1", kind: "regular", semester: 1 },
+  { id: "26-2", label: "2026-2", short: "26-2", kind: "regular", semester: 2 },
+  { id: "26-w", label: "2026 겨울 · 서울대", short: "26겨울", kind: "season", semester: null },
+  { id: "27-1", label: "2027-1", short: "27-1", kind: "regular", semester: 1 },
+  { id: "27-s", label: "2027 여름", short: "27여름", kind: "season", semester: null },
+  { id: "27-2", label: "2027-2", short: "27-2", kind: "regular", semester: 2 },
+  { id: "27-w", label: "2027 겨울", short: "27겨울", kind: "season", semester: null },
+  { id: "28-1", label: "2028-1", short: "28-1", kind: "regular", semester: 1 },
+  { id: "28-s", label: "2028 여름", short: "28여름", kind: "season", semester: null },
+  { id: "28-2", label: "2028-2", short: "28-2", kind: "regular", semester: 2 },
+  { id: "28-w", label: "2028 겨울", short: "28겨울", kind: "season", semester: null },
 ];
 
 export const TERM_INDEX = new Map(TERMS.map((term, index) => [term.id, index]));
@@ -84,6 +86,9 @@ export interface RequirementTargets {
   edutechMajor: number;
   edutechRequiredCourses: number;
   englishMajor: number;
+  englishRequiredInside: number;
+  englishElective: number;
+  edutechElective: number;
   eduBasicCourses: number;
   eduBasicCredits: number;
   engBasicCourses: number;
@@ -100,11 +105,18 @@ export interface RequirementTargets {
   majorScore: number;
   teachingScore: number;
   regularCreditCap: number;
+  extraCreditBonus: number;
+  extraCreditGpa: number;
+  extraCreditMinCredits: number;
   serviceHours: number;
   personality: number;
   firstAid: number;
   gender: number;
   seniorTerm: TermId;
+  toeic: number;
+  toefl: number;
+  ielts: number;
+  teps: number;
 }
 
 export interface GradeScales {
@@ -121,8 +133,22 @@ export interface NonCreditState {
   doubleMajor: "pending" | "done";
 }
 
+export interface EnglishScores {
+  toeic: string;
+  toefl: string;
+  ielts: string;
+  teps: string;
+}
+
+export interface DateItem {
+  id: string;
+  date: string;
+  title: string;
+  note: string;
+}
+
 export interface AppState {
-  version: 1;
+  version: 2;
   placements: Placement[];
   customCourses: Course[];
   targets: RequirementTargets;
@@ -130,6 +156,17 @@ export interface AppState {
   nonCredit: NonCreditState;
   tagOverrides: Record<string, string[]>;
   extraCredit: Partial<Record<TermId, boolean>>;
+  termCaps: Partial<Record<TermId, number>>;
+  englishScores: EnglishScores;
+  dates: DateItem[];
 }
 
 export const GRADE_LETTERS = ["A+", "A", "B+", "B", "C+", "C", "D+", "D", "F", "P"] as const;
+
+export const GROUP_LABELS: Record<CourseGroup, string> = {
+  edutech: "교육공학",
+  english: "영어교육",
+  teaching: "교직",
+  general: "교양",
+  elective: "일반선택",
+};

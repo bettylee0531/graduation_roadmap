@@ -45,16 +45,44 @@ export interface ExtraCreditCheck {
   status: "na" | "eligible" | "ineligible" | "unknown";
 }
 
+export interface SimStep {
+  termId: TermId;
+  label: string;
+  total: number;
+  edu: number;
+  eng: number;
+  teach: number;
+  totalOk: boolean;
+  eduOk: boolean;
+  engOk: boolean;
+  teachOk: boolean;
+}
+
+export interface Simulation {
+  steps: SimStep[];
+  gradTerm: string | null;
+  eduTerm: string | null;
+  engTerm: string | null;
+  teachTerm: string | null;
+  licenseTerm: string | null;
+}
+
 export interface Report {
   metrics: Metric[];
   warnings: Warning[];
   gpa: {
     overall: Average | null;
+    edutech: Average | null;
+    english: Average | null;
+    teaching: Average | null;
     major100: Average | null;
+    edutech100: Average | null;
+    english100: Average | null;
     teaching100: Average | null;
     majorOk: boolean | null;
     teachingOk: boolean | null;
   };
+  simulation: Simulation;
   termCredits: Record<TermId, number>;
   extraCredit: ExtraCreditCheck[];
   totalThrough262: number;
@@ -202,12 +230,23 @@ export function evaluate(state: AppState): Report {
   const englishCredits = emptyBucket();
   const teachingCredits = emptyBucket();
   const requiredCourses = emptyBucket();
+  const edutechRequiredCredits = emptyBucket();
+  const edutechElectiveCredits = emptyBucket();
+  const englishRequiredCredits = emptyBucket();
+  const englishElectiveCredits = emptyBucket();
   for (const row of earning) {
     if (row.course.group === "edutech") {
       add(edutechCredits, row.placement.status, row.course.credits);
-      if (row.course.division === "전필") add(requiredCourses, row.placement.status, 1);
+      if (row.course.division === "전필" && row.course.curriculum !== "2024") {
+        add(requiredCourses, row.placement.status, 1);
+        add(edutechRequiredCredits, row.placement.status, row.course.credits);
+      } else if (row.course.division === "전선") {
+        add(edutechElectiveCredits, row.placement.status, row.course.credits);
+      }
     } else if (row.course.group === "english") {
       add(englishCredits, row.placement.status, row.course.credits);
+      if (row.course.division === "전필") add(englishRequiredCredits, row.placement.status, row.course.credits);
+      else add(englishElectiveCredits, row.placement.status, row.course.credits);
     } else if (row.course.group === "teaching") {
       add(teachingCredits, row.placement.status, row.course.credits);
     }
@@ -244,7 +283,7 @@ export function evaluate(state: AppState): Report {
     {
       id: "total",
       label: "총학점",
-      note: "편입 인정학점과 수업 학점. 같은 과목은 한 번만 센다.",
+      note: "시트1 전체 198 = 기존인정 76 + 교공 50 + 영교 50 + 교직 22. 같은 과목은 한 번만 센다.",
       credits: { bucket: totalBucket, target: state.targets.totalCredits },
       met: false,
     },
@@ -258,14 +297,36 @@ export function evaluate(state: AppState): Report {
     {
       id: "edutech-required",
       label: "교육공학 전필",
+      note: "시트1 졸업요건 전필 21학점, 7과목. 2026 교육과정 기준이다.",
+      credits: { bucket: edutechRequiredCredits, target: 21 },
       count: { bucket: requiredCourses, target: state.targets.edutechRequiredCourses, unit: "과목" },
+      met: false,
+    },
+    {
+      id: "edutech-elective",
+      label: "교육공학 전선",
+      note: "시트1 졸업요건 전선 29학점. 2026 목록은 전선 10과목을 고르면 된다.",
+      credits: { bucket: edutechElectiveCredits, target: state.targets.edutechElective },
       met: false,
     },
     {
       id: "english",
       label: "영어교육 다전공",
-      note: "교원자격 전공 50학점. 기본이수 7과목·21학점과 교과교육 3과목·8학점이 이 50에 들어간다. 교육공학 학점이 아니다.",
+      note: "교원자격 전공 50학점. 전필 21과 전선 29가 이 안에 들어간다. 교육공학 학점이 아니다.",
       credits: { bucket: englishCredits, target: state.targets.englishMajor },
+      met: false,
+    },
+    {
+      id: "english-required",
+      label: "영어교육 전필",
+      note: "시트 목록의 전필 7과목 21학점. 다전공 50 안에 포함된다.",
+      credits: { bucket: englishRequiredCredits, target: state.targets.englishRequiredInside },
+      met: false,
+    },
+    {
+      id: "english-elective",
+      label: "영어교육 전선",
+      credits: { bucket: englishElectiveCredits, target: state.targets.englishElective },
       met: false,
     },
     {
@@ -279,7 +340,7 @@ export function evaluate(state: AppState): Report {
     {
       id: "basic-eng",
       label: "영어 기본이수",
-      note: "영어교육 다전공 교원자격. 7과목, 21학점. 독해 1·2는 한 영역이다.",
+      note: "시트1 영어 기본이수 9과목, 27학점. 독해는 독해2만 목록에 있다.",
       credits: { bucket: basicEng.credits, target: state.targets.engBasicCredits },
       count: { bucket: basicEng.courses, target: state.targets.engBasicCourses, unit: "영역" },
       met: false,
@@ -287,7 +348,7 @@ export function evaluate(state: AppState): Report {
     {
       id: "subject-edutech",
       label: "교육학 교과교육",
-      note: "3과목, 8학점. 논리및논술와 교재연구및지도법만 대응돼 있고 교육론 과목명은 미확인.",
+      note: "시트1 교과교육 3과목 9학점. 평생교육론, 교육공학논리및논술, 교육공학교재연구및지도법.",
       credits: { bucket: subjectEdu.credits, target: state.targets.subjectEduCredits },
       count: { bucket: subjectEdu.courses, target: state.targets.subjectEduCourses, unit: "과목" },
       met: false,
@@ -295,7 +356,7 @@ export function evaluate(state: AppState): Report {
     {
       id: "subject-english",
       label: "영어 교과교육",
-      note: "영어교육 다전공. 3과목, 8학점. 교육과정표의 세 과목은 각 3학점이다.",
+      note: "시트1 교과교육 3과목 9학점. 영어교육론, 영어교재연구및지도법, 영어논리및논술.",
       credits: { bucket: subjectEng.credits, target: state.targets.subjectEduCredits },
       count: { bucket: subjectEng.courses, target: state.targets.subjectEduCourses, unit: "과목" },
       met: false,
@@ -338,7 +399,7 @@ export function evaluate(state: AppState): Report {
     {
       id: "native-edutech",
       label: "교육공학 원어강의",
-      note: "세칙 제2조의2 제1항으로 면제. 미래사회와교육은 27-1 자발 원어강의다.",
+      note: "미래사회와교육을 27-1에 원어강의로 수강할 예정이다.",
       count: { bucket: nativeEdu.courses, target: state.targets.nativeEdutech, unit: "과목" },
       met: false,
     },
@@ -362,13 +423,21 @@ export function evaluate(state: AppState): Report {
       "건",
       "학점이 아니다. 나중에 구글 드라이브로 제출한다.",
     ),
+    life(
+      "english-score",
+      "영어 공인성적",
+      englishScoreMet(state) ? 1 : 0,
+      1,
+      "건",
+      "TOEIC·TOEFL·IELTS·TEPS 중 하나를 기준 이상으로 입력한다.",
+    ),
   ];
 
   for (const item of metrics) item.met = metricMet(item);
 
   const nativeEnglishState = nativeState(rows, "native-english");
-  const planIds = new Set(["total", "edutech", "edutech-required", "english", "basic-edu", "basic-eng", "subject-edutech", "subject-english", "theory", "disposition", "practice", "teaching-total", "native-english", "native-edutech"]);
-  const lifeIds = new Set(["personality", "first-aid", "gender", "service-hours", "capstone", "double-major"]);
+  const planIds = new Set(["total", "edutech", "edutech-required", "edutech-elective", "english", "english-required", "english-elective", "basic-edu", "basic-eng", "subject-edutech", "subject-english", "theory", "disposition", "practice", "teaching-total", "native-english", "native-edutech"]);
+  const lifeIds = new Set(["personality", "first-aid", "gender", "service-hours", "capstone", "double-major", "english-score"]);
   const unmetPlan = metrics.filter((item) => planIds.has(item.id) && !item.met).map((item) => item.label);
   const unmetLife = metrics.filter((item) => lifeIds.has(item.id) && !item.met).map((item) => item.label);
 
@@ -379,9 +448,10 @@ export function evaluate(state: AppState): Report {
   const warnings: Warning[] = [];
   for (const term of TERMS) {
     if (term.kind !== "regular") continue;
-    const base = state.targets.regularCreditCap;
+    const base = state.termCaps[term.id] ?? state.targets.regularCreditCap;
     const raised = Boolean(state.extraCredit[term.id]);
-    const limit = raised ? base + 3 : base;
+    const bonus = state.targets.extraCreditBonus;
+    const limit = raised ? base + bonus : base;
     const credits = termCredits[term.id];
     if (credits > limit) {
       warnings.push({
@@ -390,7 +460,7 @@ export function evaluate(state: AppState): Report {
         termId: term.id,
         text: raised
           ? `${term.label}이 ${credits}학점이다. 추가학점을 켜도 ${limit}학점까지다.`
-          : `${term.label}이 ${credits}학점이다. 기본 상한은 ${base}학점이고, 추가학점을 켜면 ${base + 3}학점까지다.`,
+          : `${term.label}이 ${credits}학점이다. 기본 상한은 ${base}학점이고, 추가학점을 켜면 ${base + bonus}학점까지다.`,
       });
     } else if (raised && credits > base) {
       const check = extraByTerm.get(term.id);
@@ -464,7 +534,7 @@ export function evaluate(state: AppState): Report {
           tone: "bad",
           termId: row.placement.term,
           courseId: row.course.id,
-          text: `${row.course.name}의 선수과목 ${prereqName}이 앞에 없다. 선수는 모두 필요하다.`,
+          text: `${row.course.name}을 들으려면 ${prereqName}을 먼저 이수해야 한다. 선수 체인은 졸업 필수 목록이 아니라 수강 순서 조건이다.`,
         });
       } else if (prereqIndex >= here) {
         warnings.push({
@@ -472,7 +542,7 @@ export function evaluate(state: AppState): Report {
           tone: "bad",
           termId: row.placement.term,
           courseId: row.course.id,
-          text: `${row.course.name}의 선수과목 ${prereqName}이 같은 학기이거나 더 늦다.`,
+          text: `${row.course.name}을 들으려면 ${prereqName}을 이전 학기에 이수해야 한다. 선수 체인은 졸업 필수 목록이 아니라 수강 순서 조건이다.`,
         });
       } else if (prereqPlacement.grade === "F") {
         warnings.push({
@@ -486,16 +556,26 @@ export function evaluate(state: AppState): Report {
     }
   }
 
-  const major100 = averageOf(rows, state.scales.to100, (course) => course.group !== "teaching");
+  const major100 = averageOf(rows, state.scales.to100, (course) => course.group === "edutech" || course.group === "english");
+  const edutech100 = averageOf(rows, state.scales.to100, (course) => course.group === "edutech");
+  const english100 = averageOf(rows, state.scales.to100, (course) => course.group === "english");
   const teaching100 = averageOf(rows, state.scales.to100, (course) => course.group === "teaching");
   const overall = averageOf(rows, state.scales.toGpa, () => true);
+  const edutech = averageOf(rows, state.scales.toGpa, (course) => course.group === "edutech");
+  const english = averageOf(rows, state.scales.toGpa, (course) => course.group === "english");
+  const teaching = averageOf(rows, state.scales.toGpa, (course) => course.group === "teaching");
 
   return {
     metrics,
     warnings,
     gpa: {
       overall,
+      edutech,
+      english,
+      teaching,
       major100,
+      edutech100,
+      english100,
       teaching100,
       majorOk: major100 ? major100.value >= state.targets.majorScore : null,
       teachingOk: teaching100 ? teaching100.value >= state.targets.teachingScore : null,
@@ -507,7 +587,87 @@ export function evaluate(state: AppState): Report {
     nativeEnglishState,
     unmetPlan,
     unmetLife,
+    simulation: simulatePlan(state, byId),
   };
+}
+
+export function englishScoreMet(state: AppState): boolean {
+  const scores = state.englishScores;
+  const hit = (value: string, min: number) => {
+    const n = Number(value);
+    return value.trim() !== "" && Number.isFinite(n) && n >= min;
+  };
+  return (
+    hit(scores.toeic, state.targets.toeic) ||
+    hit(scores.toefl, state.targets.toefl) ||
+    hit(scores.ielts, state.targets.ielts) ||
+    hit(scores.teps, state.targets.teps)
+  );
+}
+
+export function termLimit(state: AppState, termId: TermId): number | null {
+  const term = TERMS.find((item) => item.id === termId);
+  if (!term) return null;
+  if (term.kind !== "regular") return state.termCaps[termId] ?? null;
+  const base = state.termCaps[termId] ?? state.targets.regularCreditCap;
+  return state.extraCredit[termId] ? base + state.targets.extraCreditBonus : base;
+}
+
+function simulatePlan(state: AppState, byId: Map<string, Course>): Simulation {
+  const steps: SimStep[] = [];
+  let edu = 0;
+  let eng = 0;
+  let teach = 0;
+  let total = state.targets.transferCredits;
+  const seen = new Set<string>();
+  let gradTerm: string | null = null;
+  let eduTerm: string | null = null;
+  let engTerm: string | null = null;
+  let teachTerm: string | null = null;
+  let licenseTerm: string | null = null;
+  const engBasic = new Set<string>();
+  const engPed = new Set<string>();
+
+  for (const term of TERMS) {
+    for (const placement of state.placements) {
+      if (placement.term !== term.id || placement.grade === "F") continue;
+      const course = byId.get(placement.courseId);
+      if (!course || seen.has(course.id)) continue;
+      seen.add(course.id);
+      total += course.credits;
+      if (course.group === "edutech") edu += course.credits;
+      if (course.group === "english") eng += course.credits;
+      if (course.group === "teaching") teach += course.credits;
+      const tags = tagsOf(course, state);
+      if (tags.includes("basic-eng")) engBasic.add(course.basicArea ?? course.id);
+      if (tags.includes("subject-english")) engPed.add(course.id);
+    }
+    const eduOk = edu >= state.targets.edutechMajor;
+    const engOk = eng >= state.targets.englishMajor;
+    const teachOk = teach >= state.targets.teachingTotal;
+    const totalOk = total >= state.targets.totalCredits;
+    if (eduOk && !eduTerm) eduTerm = term.label;
+    if (engOk && !engTerm) engTerm = term.label;
+    if (teachOk && !teachTerm) teachTerm = term.label;
+    if (engOk && engBasic.size >= state.targets.engBasicCourses && engPed.size >= state.targets.subjectEduCourses && teachOk && !licenseTerm) {
+      licenseTerm = term.label;
+    }
+    if (totalOk && eduOk && engOk && !gradTerm) gradTerm = term.label;
+    steps.push({
+      termId: term.id,
+      label: term.short,
+      total,
+      edu,
+      eng,
+      teach,
+      totalOk,
+      eduOk,
+      engOk,
+      teachOk,
+    });
+  }
+
+  return { steps, gradTerm, eduTerm, engTerm, teachTerm, licenseTerm };
 }
 
 const REGULAR_TERMS = TERMS.filter((term) => term.kind === "regular");
@@ -542,7 +702,10 @@ export function checkExtraCredit(state: AppState, termId: TermId): ExtraCreditCh
     previous,
     credits,
     gpa,
-    status: credits >= 15 && gpa >= 3.7 ? "eligible" : "ineligible",
+    status:
+      credits >= state.targets.extraCreditMinCredits && gpa >= state.targets.extraCreditGpa
+        ? "eligible"
+        : "ineligible",
   };
 }
 
