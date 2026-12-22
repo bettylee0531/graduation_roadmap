@@ -7,6 +7,51 @@ import type { Report } from "../lib/engine.ts";
 import { coursesIn, tagsOf, termLimit } from "../lib/engine.ts";
 import { groupClass, statusLabel } from "./parts.tsx";
 
+const EDUTECH_REQUIRED_IDS = new Set([
+  "BHGA18033",
+  "BHGA32193",
+  "BHGA48035",
+  "BHGA48032",
+  "BHGA48029",
+  "BHGA67442",
+  "BHGA61361",
+]);
+
+const TEACHING_PLAN_IDS = new Set([
+  "BHAA09576",
+  "BHAA57311",
+  "BHAA16904",
+  "BHAA48535",
+  "BHAA09567",
+  "BHAA09574",
+  "BHAA65744",
+  "BHAA09613",
+  "BHAA39610",
+  "BHAA48026",
+  "BHAA45082",
+  "BHAA09565",
+  "BHAA09564",
+]);
+
+const ENGLISH_REQUIRED_IDS = new Set([
+  "BHFA32603",
+  "BHFA32605",
+  "BHFA04238",
+  "BHFA04265",
+  "BHFA61439",
+  "BHFA48186",
+  "BHFA61437",
+  "BHFA04268",
+  "BHFA47952",
+]);
+
+function borderClass(courseId: string) {
+  if (EDUTECH_REQUIRED_IDS.has(courseId)) return "placed req-edu";
+  if (TEACHING_PLAN_IDS.has(courseId)) return "placed req-teach";
+  if (ENGLISH_REQUIRED_IDS.has(courseId)) return "placed req-eng";
+  return "placed";
+}
+
 export function PlannerView({
   state,
   setState,
@@ -113,6 +158,11 @@ export function PlannerView({
           </button>
         </div>
       </div>
+      <p className="plan-legend">
+        <span className="swatch edu">빨간 테두리: 교육공학 전필</span>
+        <span className="swatch teach">초록 테두리: 교직</span>
+        <span className="swatch eng">파란 테두리: 영어교육 기본이수·교과교육</span>
+      </p>
       <div className="alerts">
         {report.warnings.filter((item) => item.tone === "bad").length ? (
           report.warnings
@@ -231,7 +281,7 @@ export function PlannerView({
                     return (
                       <div
                         key={item.courseId}
-                        className="placed"
+                        className={borderClass(course.id)}
                         draggable
                         onDragStart={(event) => event.dataTransfer.setData("text/plain", course.id)}
                         onClick={() => setOpenId(course.id)}
