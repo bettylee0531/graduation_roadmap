@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AppState } from "./data/types.ts";
-import { evaluate } from "./lib/engine.ts";
+import { evaluate, filled, metricById } from "./lib/engine.ts";
+import { fmt } from "./ui/parts.tsx";
 import { loadState, saveState } from "./lib/storage.ts";
 import { CoursesView } from "./ui/CoursesView.tsx";
 import { DashboardView } from "./ui/DashboardView.tsx";
@@ -71,6 +72,7 @@ export default function App() {
             ))}
           </nav>
         </div>
+        <CreditSummary state={state} report={report} />
       </header>
       <main className="wrap">
         {notice ? <p className="alert notice no-print">{notice}</p> : null}
@@ -91,6 +93,23 @@ export default function App() {
         </section>
       </main>
       <div className={toast ? "toast show" : "toast"}>{toast}</div>
+    </div>
+  );
+}
+
+function CreditSummary({ state, report }: { state: AppState; report: ReturnType<typeof evaluate> }) {
+  const required = metricById(report, "edutech-required");
+  const elective = metricById(report, "edutech-elective");
+  const english = metricById(report, "english");
+  const teaching = metricById(report, "teaching-total");
+  const total = metricById(report, "total");
+  return (
+    <div className="credit-bar" aria-label="현재 계획 학점">
+      <span className="edu">교육공학 전필 {fmt(filled(required.credits!.bucket))}/{fmt(required.credits!.target)}</span>
+      <span className="edu">교육공학 전선 {fmt(filled(elective.credits!.bucket))}/{fmt(state.targets.edutechElective)}</span>
+      <span className="eng">영어교육 {fmt(filled(english.credits!.bucket))}/{fmt(state.targets.englishMajor)}</span>
+      <span className="teach">교직 {fmt(filled(teaching.credits!.bucket))}/{fmt(state.targets.teachingTotal)}</span>
+      <span>전체 {fmt(filled(total.credits!.bucket))}/{fmt(state.targets.totalCredits)}</span>
     </div>
   );
 }
