@@ -12,8 +12,6 @@ const numberFields: Array<{ key: keyof RequirementTargets; label: string; step?:
   { key: "edutechRequiredCourses", label: "교육공학 전필 과목 수" },
   { key: "edutechElective", label: "교육공학 전선" },
   { key: "englishMajor", label: "영어교육 다전공" },
-  { key: "englishRequiredInside", label: "영어교육 전필(50 안에 포함)" },
-  { key: "englishElective", label: "영어교육 전선" },
   { key: "eduBasicCourses", label: "교육학 기본이수 과목" },
   { key: "eduBasicCredits", label: "교육학 기본이수 학점" },
   { key: "engBasicCourses", label: "영어 기본이수 과목" },

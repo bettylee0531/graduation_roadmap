@@ -86,8 +86,6 @@ export interface RequirementTargets {
   edutechMajor: number;
   edutechRequiredCourses: number;
   englishMajor: number;
-  englishRequiredInside: number;
-  englishElective: number;
   edutechElective: number;
   eduBasicCourses: number;
   eduBasicCredits: number;
