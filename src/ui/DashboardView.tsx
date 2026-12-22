@@ -373,7 +373,6 @@ export function DashboardView({
                     tags.includes("basic-eng") ? "영어 기본이수" : "",
                     tags.includes("subject-edutech") || tags.includes("subject-english") ? "교과교육" : "",
                     tags.includes("native-english") || tags.includes("native-edutech") ? "원어강의" : "",
-                    course?.satisfiesEdutech ? "교직 학점이면서 교공 요건도 충족" : "",
                   ].filter(Boolean);
                   return (
                     <tr key={`${item.term}-${item.courseId}`}>

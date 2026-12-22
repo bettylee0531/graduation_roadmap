@@ -105,7 +105,6 @@ export function TeachView({
                       </div>
                       <div className="d">
                         {item ? `${term} · ${item.status === "completed" ? "이수" : item.status === "in_progress" ? "수강 중" : "계획"}` : "아직 없음"}
-                        {course.satisfiesEdutech ? " · 교직 학점이면서 교육공학 요건도 충족" : ""}
                       </div>
                     </div>
                   </label>
