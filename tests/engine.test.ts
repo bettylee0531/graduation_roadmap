@@ -20,14 +20,16 @@ describe("초기 계획", () => {
   });
 
   it("추가학점이 켜진 학기는 22까지 경고하지 않는다", () => {
-    expect(report.termCredits["27-1"]).toBe(19);
+    expect(report.termCredits["27-1"]).toBe(18);
     expect(report.termCredits["27-2"]).toBe(21);
     expect(report.termCredits["28-1"]).toBe(20);
-    expect(report.termCredits["28-2"]).toBe(22);
+    expect(report.termCredits["28-2"]).toBe(21);
     expect(report.termCredits["27-s"]).toBe(2);
-    expect(report.termCredits["27-w"]).toBe(1);
-    expect(report.termCredits["28-s"]).toBe(10);
+    expect(report.termCredits["27-w"]).toBe(0);
+    expect(report.termCredits["28-s"]).toBe(2);
     expect(report.termCredits["28-w"]).toBe(0);
+    expect(defaultState().extraCredit).toMatchObject({ "27-2": true, "28-1": true, "28-2": true });
+    expect(defaultState().extraCredit["27-1"]).toBeFalsy();
     const bad = report.warnings.filter((item) => item.tone === "bad");
     expect(bad).toEqual([]);
     expect(report.extraCredit.find((item) => item.termId === "26-2")?.status).toBe("eligible");
@@ -38,24 +40,30 @@ describe("초기 계획", () => {
   it("전공과 교직을 따로 센다", () => {
     expect(filled(metricById(report, "edutech").credits!.bucket)).toBe(51);
     expect(metricById(report, "edutech").met).toBe(true);
-    expect(filled(metricById(report, "english").credits!.bucket)).toBe(66);
-    expect(filled(metricById(report, "teaching-total").credits!.bucket)).toBe(24);
-    expect(filled(metricById(report, "theory").credits!.bucket)).toBe(14);
+    expect(filled(metricById(report, "english").credits!.bucket)).toBe(57);
+    expect(filled(metricById(report, "teaching-total").credits!.bucket)).toBe(22);
+    expect(filled(metricById(report, "theory").credits!.bucket)).toBe(12);
     expect(filled(metricById(report, "disposition").credits!.bucket)).toBe(6);
     expect(filled(metricById(report, "practice").credits!.bucket)).toBe(4);
     expect(metricById(report, "edutech-required").met).toBe(true);
   });
 
-  it("서울대 겨울 학점과 교육방법및교육공학은 교직이고 전공에는 없다", () => {
+  it("서울대 겨울 학점은 교직이고 전공에는 없다", () => {
     const basic = metricById(report, "basic-edu");
     expect(filled(basic.credits!.bucket)).toBe(22);
     expect(filled(basic.count!.bucket)).toBe(9);
+    expect(basic.credits!.target).toBe(21);
+    expect(basic.count!.target).toBe(7);
     expect(metricById(report, "teaching-total").credits!.bucket.planned).toBeGreaterThanOrEqual(5);
+    expect(defaultState().placements.some((item) => item.courseId === "BHAA09561")).toBe(false);
   });
 
   it("영어 기본이수와 교과교육, 원어 상태를 구분한다", () => {
-    expect(filled(metricById(report, "basic-eng").count!.bucket)).toBe(9);
-    expect(filled(metricById(report, "basic-eng").credits!.bucket)).toBe(27);
+    expect(filled(metricById(report, "basic-eng").count!.bucket)).toBe(7);
+    expect(filled(metricById(report, "basic-eng").credits!.bucket)).toBe(21);
+    expect(metricById(report, "basic-eng").count!.target).toBe(7);
+    expect(metricById(report, "basic-eng").credits!.target).toBe(21);
+    expect(metricById(report, "basic-eng").met).toBe(true);
     expect(filled(metricById(report, "subject-english").credits!.bucket)).toBe(9);
     expect(metricById(report, "subject-english").met).toBe(true);
     expect(metricById(report, "subject-edutech").met).toBe(true);
@@ -120,5 +128,6 @@ describe("정리본", () => {
     expect(done).toContain("영어작문");
     expect(done).toContain("졸업작품");
     expect(done).toContain("20시간");
+    expect(done).toContain("이번 권장 계획에는 넣지 않았고");
   });
 });
