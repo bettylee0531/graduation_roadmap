@@ -232,8 +232,6 @@ export function evaluate(state: AppState): Report {
   const requiredCourses = emptyBucket();
   const edutechRequiredCredits = emptyBucket();
   const edutechElectiveCredits = emptyBucket();
-  const englishRequiredCredits = emptyBucket();
-  const englishElectiveCredits = emptyBucket();
   for (const row of earning) {
     if (row.course.group === "edutech") {
       add(edutechCredits, row.placement.status, row.course.credits);
@@ -245,8 +243,6 @@ export function evaluate(state: AppState): Report {
       }
     } else if (row.course.group === "english") {
       add(englishCredits, row.placement.status, row.course.credits);
-      if (row.course.division === "전필") add(englishRequiredCredits, row.placement.status, row.course.credits);
-      else add(englishElectiveCredits, row.placement.status, row.course.credits);
     } else if (row.course.group === "teaching") {
       add(teachingCredits, row.placement.status, row.course.credits);
     }
@@ -312,21 +308,8 @@ export function evaluate(state: AppState): Report {
     {
       id: "english",
       label: "영어교육 다전공",
-      note: "교원자격 전공 50학점. 전필 21과 전선 29가 이 안에 들어간다. 교육공학 학점이 아니다.",
+      note: "교원자격 전공 50학점. 전필·전선으로 나누지 않는다. 기본이수 7과목 21학점과 교과교육 3과목 9학점이 이 50에 들어간다. 교육공학 학점이 아니다.",
       credits: { bucket: englishCredits, target: state.targets.englishMajor },
-      met: false,
-    },
-    {
-      id: "english-required",
-      label: "영어교육 전필",
-      note: "시트 목록의 전필 7과목 21학점. 다전공 50 안에 포함된다.",
-      credits: { bucket: englishRequiredCredits, target: state.targets.englishRequiredInside },
-      met: false,
-    },
-    {
-      id: "english-elective",
-      label: "영어교육 전선",
-      credits: { bucket: englishElectiveCredits, target: state.targets.englishElective },
       met: false,
     },
     {
@@ -436,7 +419,7 @@ export function evaluate(state: AppState): Report {
   for (const item of metrics) item.met = metricMet(item);
 
   const nativeEnglishState = nativeState(rows, "native-english");
-  const planIds = new Set(["total", "edutech", "edutech-required", "edutech-elective", "english", "english-required", "english-elective", "basic-edu", "basic-eng", "subject-edutech", "subject-english", "theory", "disposition", "practice", "teaching-total", "native-english", "native-edutech"]);
+  const planIds = new Set(["total", "edutech", "edutech-required", "edutech-elective", "english", "basic-edu", "basic-eng", "subject-edutech", "subject-english", "theory", "disposition", "practice", "teaching-total", "native-english", "native-edutech"]);
   const lifeIds = new Set(["personality", "first-aid", "gender", "service-hours", "capstone", "double-major", "english-score"]);
   const unmetPlan = metrics.filter((item) => planIds.has(item.id) && !item.met).map((item) => item.label);
   const unmetLife = metrics.filter((item) => lifeIds.has(item.id) && !item.met).map((item) => item.label);

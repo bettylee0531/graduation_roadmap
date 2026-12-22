@@ -20,10 +20,10 @@ describe("초기 계획", () => {
   });
 
   it("추가학점이 켜진 학기는 22까지 경고하지 않는다", () => {
-    expect(report.termCredits["27-1"]).toBe(18);
-    expect(report.termCredits["27-2"]).toBe(21);
-    expect(report.termCredits["28-1"]).toBe(20);
-    expect(report.termCredits["28-2"]).toBe(21);
+    expect(report.termCredits["27-1"]).toBe(15);
+    expect(report.termCredits["27-2"]).toBe(12);
+    expect(report.termCredits["28-1"]).toBe(11);
+    expect(report.termCredits["28-2"]).toBe(15);
     expect(report.termCredits["27-s"]).toBe(2);
     expect(report.termCredits["27-w"]).toBe(0);
     expect(report.termCredits["28-s"]).toBe(2);
@@ -40,7 +40,8 @@ describe("초기 계획", () => {
   it("전공과 교직을 따로 센다", () => {
     expect(filled(metricById(report, "edutech").credits!.bucket)).toBe(51);
     expect(metricById(report, "edutech").met).toBe(true);
-    expect(filled(metricById(report, "english").credits!.bucket)).toBe(57);
+    expect(filled(metricById(report, "english").credits!.bucket)).toBe(30);
+    expect(metricById(report, "english").met).toBe(false);
     expect(filled(metricById(report, "teaching-total").credits!.bucket)).toBe(22);
     expect(filled(metricById(report, "theory").credits!.bucket)).toBe(12);
     expect(filled(metricById(report, "disposition").credits!.bucket)).toBe(6);
@@ -67,7 +68,7 @@ describe("초기 계획", () => {
     expect(filled(metricById(report, "subject-english").credits!.bucket)).toBe(9);
     expect(metricById(report, "subject-english").met).toBe(true);
     expect(metricById(report, "subject-edutech").met).toBe(true);
-    expect(metricById(report, "english-required").met).toBe(true);
+    expect(report.metrics.some((item) => item.id === "english-required" || item.id === "english-elective")).toBe(false);
     expect(metricById(report, "edutech-elective").met).toBe(true);
     expect(report.nativeEnglishState).toBe("in_progress");
     expect(metricById(report, "native-edutech").met).toBe(true);
@@ -86,7 +87,9 @@ describe("초기 계획", () => {
 
 describe("경고", () => {
   it("같은 학기의 선수는 인정하지 않는다", () => {
-    const report = evaluate(withMove(defaultState(), "BHFA04266", "27-1"));
+    const state = defaultState();
+    state.placements = [...state.placements, { courseId: "BHFA04266", term: "27-1", status: "planned", grade: null }];
+    const report = evaluate(state);
     expect(report.warnings.some((item) => item.courseId === "BHFA04266" && item.text.includes("영어교육론"))).toBe(true);
     expect(report.warnings.some((item) => item.text.includes("순서 조건"))).toBe(true);
   });
@@ -122,7 +125,8 @@ describe("정리본", () => {
     expect(openText).not.toContain("편입 인정 76학점");
     expect(openText).not.toContain("전필 21학점");
     expect(done).toContain("전공이 없다");
-    expect(done).toContain("50학점 안에");
+    expect(done).toContain("전필·전선으로 나누지 않는다");
+    expect(done).not.toContain("영어교육 전필");
     expect(done).toContain("면제");
     expect(done).toContain("22학점");
     expect(done).toContain("영어작문");

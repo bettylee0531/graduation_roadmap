@@ -90,7 +90,7 @@ export const CATALOG: Course[] = [
     { id: "BHFA04265", name: "영어교육론", credits: 3, division: "전선", yearTerm: "2-1", offered: [1], tags: ["basic-eng", "subject-english"], basicArea: "영어교육론", curriculum: "both", prereqs: ["BHFA54610"], note: "시트1 기본이수·교과교육. 선수 순서: 영어교육학입문을 먼저 이수해야 한다." },
     { id: "BHFA12938", name: "영어문법", credits: 3, division: "전선", yearTerm: "2-1", offered: [1], curriculum: "both" },
     { id: "BHFA48186", name: "영어음성음운론", credits: 3, division: "전선", yearTerm: "2-1", offered: [1], tags: ["basic-eng"], basicArea: "영어음성음운", curriculum: "both" },
-    { id: "BHFA04266", name: "영어교육방법론", credits: 3, division: "전필", yearTerm: "2-2", offered: [2], curriculum: "both", prereqs: ["BHFA04265"], note: "시트 전필. 선수 순서: 영어교육론을 먼저 이수해야 한다." },
+    { id: "BHFA04266", name: "영어교육방법론", credits: 3, division: "전필", yearTerm: "2-2", offered: [2], curriculum: "both", prereqs: ["BHFA04265"], note: "선수 순서: 영어교육론을 먼저 이수해야 한다. 영어교육 졸업 요건은 전필 여부가 아니라 50학점이다." },
     { id: "BHFA48188", name: "영어듣기말하기지도법", credits: 3, division: "전필", yearTerm: "2-2", offered: [2], curriculum: "both" },
     { id: "BHFA61437", name: "영문법의이해와영어교육현장적용", credits: 3, division: "전선", yearTerm: "2-2", offered: [2], tags: ["basic-eng"], basicArea: "영어문법", curriculum: "both" },
     { id: "BHFA04238", name: "영문학개론", credits: 3, division: "전선", yearTerm: "2-2", offered: [2], tags: ["basic-eng"], basicArea: "영문학개론", curriculum: "both" },

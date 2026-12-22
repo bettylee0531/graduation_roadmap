@@ -167,7 +167,7 @@ export function DashboardView({
           label="영어교육"
           value={fmt(bucketDone(eng.credits!.bucket))}
           unit={`/ ${state.targets.englishMajor}`}
-          sub={`계획 ${fmt(bucketPlan(eng.credits!.bucket))} · 전필 ${state.targets.englishRequiredInside}학점은 이 안에 포함`}
+          sub={`계획 ${fmt(bucketPlan(eng.credits!.bucket))} · 남음 ${fmt(Math.max(0, state.targets.englishMajor - filled(eng.credits!.bucket)))}`}
         />
         <Kpi
           label="교직"
@@ -209,7 +209,7 @@ export function DashboardView({
           plan={bucketPlan(eng.credits!.bucket)}
           need={state.targets.englishMajor}
           color="#E2661E"
-          extra={`전필 ${fmt(filled(metricById(report, "english-required").credits!.bucket))} / 21 · 전선 ${fmt(filled(metricById(report, "english-elective").credits!.bucket))} / 29. 전필 21은 이 50 안에 포함됩니다.`}
+          extra="50학점만 채우면 됩니다. 기본이수 7과목 21학점과 교과교육 3과목 9학점이 이 안에 들어갑니다."
         />
         <ProgressBar
           label="교직"

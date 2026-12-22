@@ -25,6 +25,20 @@ function isTermId(value: string): value is TermId {
   return TERM_IDS.has(value as TermId);
 }
 
+function upgradeTargets(
+  base: AppState["targets"],
+  saved: Partial<AppState["targets"]> | undefined,
+): AppState["targets"] {
+  const targets = { ...base, ...saved };
+  if (saved?.engBasicCourses === 9 && saved?.engBasicCredits === 27) {
+    targets.engBasicCourses = 7;
+    targets.engBasicCredits = 21;
+  }
+  delete (targets as AppState["targets"] & { englishRequiredInside?: number }).englishRequiredInside;
+  delete (targets as AppState["targets"] & { englishElective?: number }).englishElective;
+  return targets;
+}
+
 export function normalize(value: unknown): AppState {
   if (!value || typeof value !== "object") throw new Error("형식이 아닙니다.");
   const parsed = value as Partial<AppState> & { version?: number };
@@ -43,7 +57,7 @@ export function normalize(value: unknown): AppState {
     version: 2,
     placements,
     customCourses,
-    targets: { ...base.targets, ...parsed.targets },
+    targets: upgradeTargets(base.targets, parsed.targets),
     scales: {
       to100: { ...base.scales.to100, ...parsed.scales?.to100 },
       toGpa: { ...base.scales.toGpa, ...parsed.scales?.toGpa },

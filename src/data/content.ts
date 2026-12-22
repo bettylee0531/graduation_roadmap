@@ -63,8 +63,8 @@ export const confirmedDecisions: FactItem[] = [
     body: "인정된 76학점은 전공이 아니다. 시트1의 전체 198은 기존인정 76 + 교공 50 + 영교 50 + 교직 22다. 26-1 19학점과 26-2 22학점을 더하면 117학점이다.",
   },
   {
-    title: "영어교육 전필 21학점은 50학점 안에 있다",
-    body: "영어교육 다전공의 전필 21학점은 교원자격 전공 50학점과 따로 채우는 학점이 아니다. 50학점 안에 포함된다.",
+    title: "영어교육은 전필·전선으로 나누지 않는다",
+    body: "영어교육 다전공은 50학점이면 된다. 그 안에 기본이수 7과목 21학점과 교과교육 3과목 9학점이 들어간다. 목록의 전필·전선 표시는 과목 자료일 뿐이고, 영어교육 과목을 전필이라서 반드시 들어야 하는 요건은 아니다.",
   },
 ];
 
@@ -141,8 +141,6 @@ export const DEFAULT_TARGETS: RequirementTargets = {
   edutechRequiredCourses: 7,
   edutechElective: 29,
   englishMajor: 50,
-  englishRequiredInside: 21,
-  englishElective: 29,
   eduBasicCourses: 7,
   eduBasicCredits: 21,
   engBasicCourses: 7,
@@ -257,7 +255,6 @@ export const DEFAULT_PLACEMENTS: Placement[] = [
   placed("BHAA65744", "26-w", "planned"),
 
   placed("BHFA04265", "27-1", "planned"),
-  placed("BHFA48199", "27-1", "planned"),
   placed("BHFA61439", "27-1", "planned"),
   placed("BHGA48029", "27-1", "planned"),
   placed("BHGA67445", "27-1", "planned"),
@@ -267,17 +264,11 @@ export const DEFAULT_PLACEMENTS: Placement[] = [
 
   placed("BHAA45082", "27-s", "planned"),
 
-  placed("BHFA04266", "27-2", "planned"),
-  placed("BHFA48188", "27-2", "planned"),
-  placed("BHFA48193", "27-2", "planned"),
   placed("BHGA48035", "27-2", "planned"),
   placed("BHGA48032", "27-2", "planned"),
   placed("BHGA61361", "27-2", "planned"),
   placed("BHGA26015", "27-2", "planned"),
 
-  placed("BHFA48190", "28-1", "planned"),
-  placed("BHFA51018", "28-1", "planned"),
-  placed("BHFA61441", "28-1", "planned"),
   placed("BHFA48186", "28-1", "planned"),
   placed("BHGA67442", "28-1", "planned"),
   placed("BHAA09565", "28-1", "planned"),
@@ -285,10 +276,8 @@ export const DEFAULT_PLACEMENTS: Placement[] = [
 
   placed("BHAA09564", "28-s", "planned"),
 
-  placed("BHFA48194", "28-2", "planned"),
   placed("BHFA47952", "28-2", "planned"),
   placed("BHFA61437", "28-2", "planned"),
-  placed("BHFA61440", "28-2", "planned"),
   placed("BHGA61360", "28-2", "planned"),
   placed("BHGA50569", "28-2", "planned"),
   placed("BHGA48030", "28-2", "planned"),
