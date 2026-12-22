@@ -132,7 +132,7 @@ export const CATALOG: Course[] = [
       offered: [1, 2],
       tags: ["theory"],
       satisfiesEdutech: true,
-      note: "학점은 교직이론으로만 센다. 교육공학과 요건은 충족하지만 시트1 기본이수 목록에는 없고, 전공 50에도 넣지 않는다.",
+      note: "학점은 교직이론으로만 센다. 시트1 기본이수 목록에는 없고, 전공 50에도 넣지 않는다.",
     },
     { id: "BHAA09571", name: "교육철학및교육사", credits: 2, division: "교직이론", yearTerm: "3-1·2", offered: [1, 2], tags: ["theory"] },
     { id: "BHAA48026", name: "교직실무", credits: 1, division: "교직소양", yearTerm: "3-1·2", offered: [1, 2], tags: ["disposition"] },
