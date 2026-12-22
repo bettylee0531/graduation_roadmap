@@ -332,7 +332,7 @@ export function evaluate(state: AppState): Report {
     {
       id: "basic-edu",
       label: "교육학 기본이수",
-      note: "영역은 중복 없이 세고, 학점은 태그된 과목을 더한다. 교직 과목이어도 영역 학점에는 들어가며 전공 50에는 들어가지 않는다.",
+      note: "시트1에 9과목이 있고, 자격 최소는 그중 7과목 21학점이다. 교직 과목이어도 영역 학점에는 들어가며 전공 50에는 들어가지 않는다.",
       credits: { bucket: basicEdu.credits, target: state.targets.eduBasicCredits },
       count: { bucket: basicEdu.courses, target: state.targets.eduBasicCourses, unit: "영역" },
       met: false,
@@ -340,7 +340,7 @@ export function evaluate(state: AppState): Report {
     {
       id: "basic-eng",
       label: "영어 기본이수",
-      note: "시트1 영어 기본이수 9과목, 27학점. 독해는 독해2만 목록에 있다.",
+      note: "시트1에 9과목이 있고, 자격 최소는 그중 7과목 21학점이다. 독해는 독해2만 목록에 있다.",
       credits: { bucket: basicEng.credits, target: state.targets.engBasicCredits },
       count: { bucket: basicEng.courses, target: state.targets.engBasicCourses, unit: "영역" },
       met: false,

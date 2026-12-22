@@ -39,8 +39,8 @@ export const confirmedDecisions: FactItem[] = [
     body: "졸업작품(실기)은 수업 학점이 아니다. 나중에 구글 드라이브로 별도 제출한다. 교직 체크리스트에 미제출로 올려 두었고, 제출하면 직접 완료로 바꿀 수 있다.",
   },
   {
-    title: "교육방법및교육공학은 교직 학점이면서 교육공학 요건도 충족",
-    body: "교직이론 교육방법및교육공학의 2학점은 교직으로만 센다. 동시에 교육공학 쪽 요건인 교육방법 및 교육공학 영역을 충족한다. 교육공학 전공 50학점에는 들어가지 않는다.",
+    title: "교육방법및교육공학은 이번 계획에서 빼 두었다",
+    body: "교직이론 교육방법및교육공학은 목록에 남아 있다. 들으면 2학점은 교직으로만 세고, 교육공학 전공 50학점에는 들어가지 않는다. 이번 권장 계획에는 넣지 않았고, 교직이론 6과목 12학점은 다른 과목으로 채운다.",
   },
   {
     title: "교직 학점은 전공 학점에 넣지 않음",
@@ -144,9 +144,9 @@ export const DEFAULT_TARGETS: RequirementTargets = {
   englishRequiredInside: 21,
   englishElective: 29,
   eduBasicCourses: 7,
-  eduBasicCredits: 22,
-  engBasicCourses: 9,
-  engBasicCredits: 27,
+  eduBasicCredits: 21,
+  engBasicCourses: 7,
+  engBasicCredits: 21,
   subjectEduCourses: 3,
   subjectEduCredits: 9,
   theoryCredits: 12,
@@ -257,12 +257,15 @@ export const DEFAULT_PLACEMENTS: Placement[] = [
   placed("BHAA65744", "26-w", "planned"),
 
   placed("BHFA04265", "27-1", "planned"),
-  placed("BHFA61438", "27-1", "planned"),
   placed("BHFA48199", "27-1", "planned"),
+  placed("BHFA61439", "27-1", "planned"),
   placed("BHGA48029", "27-1", "planned"),
   placed("BHGA67445", "27-1", "planned"),
-  placed("BHFA61439", "27-1", "planned"),
   placed("BHAA09613", "27-1", "planned"),
+  placed("BHAA39610", "27-1", "planned"),
+  placed("BHAA48026", "27-1", "planned"),
+
+  placed("BHAA45082", "27-s", "planned"),
 
   placed("BHFA04266", "27-2", "planned"),
   placed("BHFA48188", "27-2", "planned"),
@@ -270,32 +273,25 @@ export const DEFAULT_PLACEMENTS: Placement[] = [
   placed("BHGA48035", "27-2", "planned"),
   placed("BHGA48032", "27-2", "planned"),
   placed("BHGA61361", "27-2", "planned"),
-  placed("BHGA61360", "27-2", "planned"),
-
-  placed("BHAA45082", "27-s", "planned"),
-  placed("BHAA48026", "27-w", "planned"),
+  placed("BHGA26015", "27-2", "planned"),
 
   placed("BHFA48190", "28-1", "planned"),
   placed("BHFA51018", "28-1", "planned"),
-  placed("BHAA09565", "28-1", "planned"),
-  placed("BHGA67442", "28-1", "planned"),
-  placed("BHFA48186", "28-1", "planned"),
-  placed("BHFA54640", "28-1", "planned"),
   placed("BHFA61441", "28-1", "planned"),
+  placed("BHFA48186", "28-1", "planned"),
+  placed("BHGA67442", "28-1", "planned"),
+  placed("BHAA09565", "28-1", "planned"),
+  placed("BHGA11881", "28-1", "planned"),
 
-  placed("BHAA09561", "28-s", "planned"),
   placed("BHAA09564", "28-s", "planned"),
-  placed("BHGA51046", "28-s", "planned"),
-  placed("BHGA67444", "28-s", "planned"),
 
   placed("BHFA48194", "28-2", "planned"),
   placed("BHFA47952", "28-2", "planned"),
-  placed("BHAA39610", "28-2", "planned"),
-  placed("BHFA54612", "28-2", "planned"),
   placed("BHFA61437", "28-2", "planned"),
   placed("BHFA61440", "28-2", "planned"),
-  placed("BHGA10246", "28-2", "planned"),
-  placed("BHGA65746", "28-2", "planned"),
+  placed("BHGA61360", "28-2", "planned"),
+  placed("BHGA50569", "28-2", "planned"),
+  placed("BHGA48030", "28-2", "planned"),
 ];
 
 export const DEFAULT_EXTRA_CREDIT: Partial<Record<Placement["term"], boolean>> = {
