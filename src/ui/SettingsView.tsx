@@ -2,8 +2,10 @@ import { useState } from "react";
 import { defaultState } from "../data/content.ts";
 import type { AppState, RequirementTargets, TermId } from "../data/types.ts";
 import { GRADE_LETTERS, TERMS } from "../data/types.ts";
+import type { SyncSnapshot } from "../lib/cloudSync.ts";
 import { normalize } from "../lib/storage.ts";
 import { Field } from "./parts.tsx";
+import { SyncSettings } from "./SyncSettings.tsx";
 
 const numberFields: Array<{ key: keyof RequirementTargets; label: string; step?: number }> = [
   { key: "totalCredits", label: "졸업 총학점" },
@@ -45,10 +47,20 @@ export function SettingsView({
   state,
   setState,
   onToast,
+  sync,
+  onSignIn,
+  onSignOut,
+  onSyncNow,
+  onRetry,
 }: {
   state: AppState;
   setState: (value: AppState | ((prev: AppState) => AppState)) => void;
   onToast: (message: string) => void;
+  sync: SyncSnapshot;
+  onSignIn: () => void;
+  onSignOut: () => void;
+  onSyncNow: () => void;
+  onRetry: () => void;
 }) {
   const [armed, setArmed] = useState(false);
 
@@ -79,6 +91,14 @@ export function SettingsView({
 
   return (
     <>
+      <SyncSettings
+        snapshot={sync}
+        onSignIn={onSignIn}
+        onSignOut={onSignOut}
+        onSyncNow={onSyncNow}
+        onRetry={onRetry}
+      />
+
       <div className="section-h">
         <h2>편입 인정 학점</h2>
         <p>총학점에만 반영됩니다. 전공·교직에는 더하지 않습니다.</p>
@@ -209,8 +229,8 @@ export function SettingsView({
           )}
         </div>
         <p className="note">
-          수정은 이 브라우저에만 저장됩니다. 서버는 없습니다. 과목표의 학수번호·학점·개설 학기는 본인 시트 기준이며, 첨부 HTML의 일부
-          학점·학기 표기와 다른 항목은 시트 값을 유지했습니다.
+          로그인하지 않으면 수정은 이 브라우저에만 저장됩니다. 구글 계정으로 로그인하면 다른 기기와 같은 기록을 맞출 수 있습니다.
+          과목표의 학수번호·학점·개설 학기는 본인 시트 기준이며, 첨부 HTML의 일부 학점·학기 표기와 다른 항목은 시트 값을 유지했습니다.
         </p>
       </div>
     </>
