@@ -3,6 +3,8 @@ import type { AppState, Course, DateItem, Placement, TermId } from "../data/type
 import { TERMS } from "../data/types.ts";
 
 export const STORAGE_KEY = "yukyung-roadmap-v3";
+export const LAST_SAVED_KEY = "yukyung-roadmap-v3-saved-at";
+export const BACKUP_KEY = "yukyung-roadmap-v3-before-cloud";
 const LEGACY_KEYS = ["yukyung-roadmap-v2"];
 
 const TERM_IDS = new Set(TERMS.map((term) => term.id));
@@ -19,6 +21,27 @@ export function loadState(): { state: AppState; error: string | null } {
 
 export function saveState(state: AppState) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  localStorage.setItem(LAST_SAVED_KEY, String(Date.now()));
+}
+
+export function readLastSavedAt(): number | null {
+  try {
+    const raw = localStorage.getItem(LAST_SAVED_KEY);
+    const value = raw ? Number(raw) : NaN;
+    return Number.isFinite(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function backupLocalSnapshot(state: AppState) {
+  localStorage.setItem(
+    BACKUP_KEY,
+    JSON.stringify({
+      savedAt: Date.now(),
+      state,
+    }),
+  );
 }
 
 function isTermId(value: string): value is TermId {

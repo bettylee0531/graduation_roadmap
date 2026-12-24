@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AppState } from "./data/types.ts";
 import { evaluate, filled, metricById } from "./lib/engine.ts";
-import { fmt } from "./ui/parts.tsx";
+import { mockModeFromSearch, seedMockLocalState } from "./lib/mockBackend.ts";
 import { loadState, saveState } from "./lib/storage.ts";
+import { useCloudSync } from "./lib/useCloudSync.ts";
+import { fmt } from "./ui/parts.tsx";
+import { AuthControls } from "./ui/AuthControls.tsx";
 import { CoursesView } from "./ui/CoursesView.tsx";
 import { DashboardView } from "./ui/DashboardView.tsx";
 import { PlannerView } from "./ui/PlannerView.tsx";
 import { SettingsView } from "./ui/SettingsView.tsx";
+import { SyncConflictModal } from "./ui/SyncConflictModal.tsx";
 import { TeachView } from "./ui/TeachView.tsx";
 
 const tabs = [
@@ -24,13 +28,20 @@ function tabFromHash(): TabId {
   return tabs.some((item) => item[0] === id) ? (id as TabId) : "dash";
 }
 
+function bootState() {
+  const mockMode = mockModeFromSearch(location.search);
+  if (mockMode) seedMockLocalState(mockMode);
+  return loadState();
+}
+
 export default function App() {
-  const [boot] = useState(() => loadState());
+  const [boot] = useState(() => bootState());
   const [state, setState] = useState<AppState>(boot.state);
   const [notice] = useState<string | null>(boot.error);
   const [tab, setTab] = useState<TabId>(tabFromHash);
   const [toast, setToast] = useState<string | null>(null);
   const report = useMemo(() => evaluate(state), [state]);
+  const sync = useCloudSync({ state, setState, onToast: setToast });
 
   useEffect(() => saveState(state), [state]);
   useEffect(() => {
@@ -53,9 +64,17 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="top-inner">
-          <div className="brand">
-            <h1>유경의 졸업 로드맵</h1>
-            <p>건국대 교육공학 주전공 · 영어교육 다전공 · 교직 · 2029년 2월 졸업 예정</p>
+          <div className="brand-row">
+            <div className="brand">
+              <h1>유경의 졸업 로드맵</h1>
+              <p>건국대 교육공학 주전공 · 영어교육 다전공 · 교직 · 2029년 2월 졸업 예정</p>
+            </div>
+            <AuthControls
+              snapshot={sync.snapshot}
+              onSignIn={() => void sync.signIn()}
+              onSignOut={() => void sync.signOut()}
+              onRetry={() => void sync.retry()}
+            />
           </div>
           <nav className="tabs" role="tablist">
             {tabs.map(([id, label]) => (
@@ -89,9 +108,21 @@ export default function App() {
           <CoursesView state={state} />
         </section>
         <section className={tab === "settings" ? "view on" : "view"} id="view-settings">
-          <SettingsView state={state} setState={setState} onToast={setToast} />
+          <SettingsView
+            state={state}
+            setState={setState}
+            onToast={setToast}
+            sync={sync.snapshot}
+            onSignIn={() => void sync.signIn()}
+            onSignOut={() => void sync.signOut()}
+            onSyncNow={() => void sync.syncNow()}
+            onRetry={() => void sync.retry()}
+          />
         </section>
       </main>
+      {sync.snapshot.conflict ? (
+        <SyncConflictModal conflict={sync.snapshot.conflict} onChoose={(choice) => void sync.resolveConflict(choice)} />
+      ) : null}
       <div className={toast ? "toast show" : "toast"}>{toast}</div>
     </div>
   );
