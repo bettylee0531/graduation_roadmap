@@ -1,6 +1,7 @@
-import { defaultState } from "../data/content.ts";
-import type { AppState, Course, DateItem, Placement, TermId } from "../data/types.ts";
+import { defaultState, DEFAULT_PLAN_ID, DEFAULT_PLAN_NAME, makePlan } from "../data/content.ts";
+import type { AppState, Course, CoursePlan, DateItem, Placement, TermId } from "../data/types.ts";
 import { TERMS } from "../data/types.ts";
+import { parsePlan, reconcilePlans } from "./plans.ts";
 
 export const STORAGE_KEY = "yukyung-roadmap-v3";
 export const LAST_SAVED_KEY = "yukyung-roadmap-v3-saved-at";
@@ -62,23 +63,60 @@ function upgradeTargets(
   return targets;
 }
 
+function parsePlacements(value: unknown): Placement[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Partial<Placement>;
+    if (typeof row.courseId !== "string" || typeof row.term !== "string" || !isTermId(row.term)) return [];
+    const status = row.status === "completed" || row.status === "in_progress" || row.status === "planned" ? row.status : "planned";
+    return [{ courseId: row.courseId, term: row.term, status, grade: row.grade ?? null }];
+  });
+}
+
+function parsePlans(value: unknown, now: number): CoursePlan[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item, index) => {
+    const fallback = index === 0 ? DEFAULT_PLAN_NAME : `${String.fromCharCode(65 + Math.min(index, 25))}안`;
+    const parsed = parsePlan(item, fallback, now);
+    if (!parsed) return [];
+    return [
+      {
+        ...parsed,
+        placements: parsePlacements(parsed.placements),
+      },
+    ];
+  });
+}
+
 export function normalize(value: unknown): AppState {
   if (!value || typeof value !== "object") throw new Error("형식이 아닙니다.");
   const parsed = value as Partial<AppState> & { version?: number };
-  if (!Array.isArray(parsed.placements)) throw new Error("수강 계획이 없습니다.");
+  const hasPlacements = Array.isArray(parsed.placements);
+  const hasPlans = Array.isArray(parsed.plans) && parsed.plans.length > 0;
+  if (!hasPlacements && !hasPlans) throw new Error("수강 계획이 없습니다.");
   const base = defaultState();
-  const placements: Placement[] = parsed.placements.flatMap((item) => {
-    if (!item || typeof item.courseId !== "string" || typeof item.term !== "string" || !isTermId(item.term)) return [];
-    const status = item.status === "completed" || item.status === "in_progress" || item.status === "planned" ? item.status : "planned";
-    return [{ courseId: item.courseId, term: item.term, status, grade: item.grade ?? null }];
-  });
+  const now = 0;
+  const legacyPlacements = hasPlacements ? parsePlacements(parsed.placements) : [];
+  let plans = parsePlans(parsed.plans, now);
+  if (!plans.length) {
+    plans = [makePlan(DEFAULT_PLAN_ID, DEFAULT_PLAN_NAME, legacyPlacements, now)];
+  }
+  const selectedPlanId =
+    typeof parsed.selectedPlanId === "string" && plans.some((plan) => plan.id === parsed.selectedPlanId)
+      ? parsed.selectedPlanId
+      : plans[0].id;
+  const selected = plans.find((plan) => plan.id === selectedPlanId) ?? plans[0];
+  const placements = hasPlacements ? legacyPlacements : selected.placements;
   const dates: DateItem[] = Array.isArray(parsed.dates)
     ? parsed.dates.filter((item) => item && typeof item.id === "string" && typeof item.date === "string" && typeof item.title === "string")
     : base.dates;
   const customCourses: Course[] = Array.isArray(parsed.customCourses) ? parsed.customCourses : [];
-  return {
-    version: 2,
+  return reconcilePlans({
+    version: 3,
     placements,
+    plans,
+    selectedPlanId,
     customCourses,
     targets: upgradeTargets(base.targets, parsed.targets),
     scales: {
@@ -91,5 +129,5 @@ export function normalize(value: unknown): AppState {
     termCaps: parsed.termCaps ?? {},
     englishScores: { ...base.englishScores, ...parsed.englishScores },
     dates,
-  };
+  }, now);
 }

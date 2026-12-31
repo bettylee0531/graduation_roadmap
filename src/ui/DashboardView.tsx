@@ -4,6 +4,7 @@ import type { AppState, Placement, PlacementStatus, TermId } from "../data/types
 import { coursesIn, filled, metricById, tagsOf } from "../lib/engine.ts";
 import type { Average, Report } from "../lib/engine.ts";
 import { parsePaste } from "../lib/paste.ts";
+import { selectedPlan } from "../lib/plans.ts";
 import { bucketDone, bucketPlan, fmt, fmtGpa, groupClass, Kpi, ProgressBar, statusLabel } from "./parts.tsx";
 
 const STATUS_OPTIONS: PlacementStatus[] = ["completed", "in_progress", "planned"];
@@ -145,6 +146,9 @@ export function DashboardView({
 
   return (
     <>
+      <p className="note" style={{ marginTop: 0 }}>
+        지금 보는 수강 계획은 <b>{selectedPlan(state).name}</b>입니다. 다른 안은 수강 계획 탭에서 고를 수 있습니다.
+      </p>
       <div className="kpis">
         <Kpi
           label="총 이수"

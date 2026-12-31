@@ -5,7 +5,8 @@ function Summary({ title, summary }: { title: string; summary: ConflictPrompt["l
   return (
     <div className="conflict-card">
       <b>{title}</b>
-      <p>배치 과목 {summary.placedCount}개</p>
+      <p>수강 계획 안 {summary.planCount}개</p>
+      <p>지금 보는 안 과목 {summary.placedCount}개</p>
       <p>성적 입력 {summary.gradeCount}개</p>
       <p>마지막 저장 {formatSavedAt(summary.savedAt)}</p>
     </div>

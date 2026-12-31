@@ -5,7 +5,9 @@ import type { AppState, Course, CourseGroup, PlacementStatus, TermId } from "../
 import { EDITABLE_TAGS, TAG_LABELS, TERMS } from "../data/types.ts";
 import type { Report } from "../lib/engine.ts";
 import { coursesIn, tagsOf, termLimit } from "../lib/engine.ts";
+import { addEmptyPlan, deletePlan, duplicateSelectedPlan, isSharedTerm, renamePlan, restoreRecommendedFuture, selectPlan, selectedPlan } from "../lib/plans.ts";
 import { groupClass, statusLabel } from "./parts.tsx";
+import { PlanCompareView } from "./PlanCompareView.tsx";
 
 const EDUTECH_REQUIRED_IDS = new Set([
   "BHGA18033",
@@ -72,7 +74,12 @@ export function PlannerView({
   const [extraCredits, setExtraCredits] = useState(3);
   const [extraGroup, setExtraGroup] = useState<CourseGroup>("elective");
   const [statusByTerm, setStatusByTerm] = useState<Partial<Record<TermId, PlacementStatus>>>({});
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState("");
+  const [pendingDelete, setPendingDelete] = useState(false);
   const warned = new Set(report.warnings.filter((item) => item.tone === "bad").map((item) => item.courseId));
+  const currentPlan = selectedPlan(state);
 
   const catalog = courses.filter((course) => {
     if (group !== "all" && course.group !== group) return false;
@@ -135,6 +142,10 @@ export function PlannerView({
   const openPlacement = openId ? placed.get(openId) : undefined;
   const sim = report.simulation;
 
+  if (compareOpen) {
+    return <PlanCompareView state={state} onClose={() => setCompareOpen(false)} />;
+  }
+
   return (
     <>
       <div className="section-h">
@@ -144,11 +155,7 @@ export function PlannerView({
             className="btn"
             type="button"
             onClick={() =>
-              setState((prev) => ({
-                ...prev,
-                placements: defaultState().placements,
-                extraCredit: { ...defaultState().extraCredit },
-              }))
+              setState((prev) => restoreRecommendedFuture(prev, defaultState().placements, defaultState().extraCredit))
             }
           >
             권장 계획 다시 넣기
@@ -157,6 +164,109 @@ export function PlannerView({
             인쇄 / PDF
           </button>
         </div>
+      </div>
+      <div className="plan-toolbar no-print">
+        <div className="plan-switch" role="tablist" aria-label="수강 계획 안">
+          {state.plans.map((plan) => (
+            <button
+              key={plan.id}
+              className={plan.id === state.selectedPlanId ? "plan-chip on" : "plan-chip"}
+              type="button"
+              role="tab"
+              aria-selected={plan.id === state.selectedPlanId}
+              onClick={() => {
+                setPendingDelete(false);
+                setRenaming(false);
+                setState((prev) => selectPlan(prev, plan.id));
+              }}
+            >
+              {plan.name}
+            </button>
+          ))}
+        </div>
+        <div className="row">
+          <button className="btn small" type="button" onClick={() => setState((prev) => addEmptyPlan(prev))}>
+            + 새 안
+          </button>
+          <button className="btn small" type="button" onClick={() => setState((prev) => duplicateSelectedPlan(prev))}>
+            복사해서 새 안
+          </button>
+          <button
+            className="btn small"
+            type="button"
+            onClick={() => {
+              setRenameValue(currentPlan.name);
+              setRenaming(true);
+              setPendingDelete(false);
+            }}
+          >
+            이름 바꾸기
+          </button>
+          <button
+            className="btn small danger"
+            type="button"
+            disabled={state.plans.length <= 1}
+            onClick={() => {
+              setPendingDelete(true);
+              setRenaming(false);
+            }}
+          >
+            이 안 지우기
+          </button>
+          <button
+            className="btn small primary"
+            type="button"
+            disabled={state.plans.length < 2}
+            onClick={() => setCompareOpen(true)}
+          >
+            안 비교
+          </button>
+        </div>
+        <p className="sub">
+          지금 보는 안은 <b>{currentPlan.name}</b>입니다. 26-1, 26-2와 성적은 모든 안이 같고, 26겨울부터의 계획만 안마다 다를 수 있습니다.
+        </p>
+        {renaming ? (
+          <form
+            className="row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setState((prev) => renamePlan(prev, prev.selectedPlanId, renameValue));
+              setRenaming(false);
+            }}
+          >
+            <label className="field">
+              안 이름
+              <input value={renameValue} onChange={(event) => setRenameValue(event.target.value)} />
+            </label>
+            <button className="btn small primary" type="submit">
+              저장
+            </button>
+            <button className="btn small" type="button" onClick={() => setRenaming(false)}>
+              취소
+            </button>
+          </form>
+        ) : null}
+        {pendingDelete ? (
+          <div className="alert">
+            {currentPlan.name}을 지울까요? 이 안에만 있던 앞으로의 계획은 사라지고, 이미 들은 학기와 성적은 그대로입니다.
+            <div className="row" style={{ marginTop: 8 }}>
+              <button
+                className="btn small danger"
+                type="button"
+                onClick={() => {
+                  setState((prev) => deletePlan(prev, prev.selectedPlanId));
+                  setPendingDelete(false);
+                }}
+              >
+                지우기
+              </button>
+              <button className="btn small" type="button" onClick={() => setPendingDelete(false)}>
+                취소
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {state.plans.length < 2 ? <p className="sub">안이 두 개 이상이면 서로 비교할 수 있습니다. 복사해서 새 안을 만들어 보세요.</p> : null}
       </div>
       <p className="plan-legend">
         <span className="swatch edu">빨간 테두리: 교육공학 전필</span>
@@ -254,7 +364,10 @@ export function PlannerView({
             return (
               <section key={term.id} className="term">
                 <div className="term-h">
-                  <b>{term.label}</b>
+                  <b>
+                    {term.label}
+                    {isSharedTerm(term.id) ? <span className="shared-mark"> 모든 안 공통</span> : null}
+                  </b>
                   <span className={over ? "cr over" : "cr"}>
                     {credits}
                     {cap !== null ? ` / ${cap}` : ""}

@@ -80,6 +80,17 @@ export interface Placement {
   grade: string | null;
 }
 
+export interface CoursePlan {
+  id: string;
+  name: string;
+  placements: Placement[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** 이미 끝났거나 지금 듣고 있는 학기. 모든 안이 같이 쓴다. */
+export const SHARED_TERM_IDS: TermId[] = ["26-1", "26-2"];
+
 export interface RequirementTargets {
   totalCredits: number;
   transferCredits: number;
@@ -146,8 +157,10 @@ export interface DateItem {
 }
 
 export interface AppState {
-  version: 2;
+  version: 3;
   placements: Placement[];
+  plans: CoursePlan[];
+  selectedPlanId: string;
   customCourses: Course[];
   targets: RequirementTargets;
   scales: GradeScales;

@@ -11,6 +11,7 @@ export type FirstSyncDecision = "upload" | "load" | "conflict";
 export type StateSummary = {
   placedCount: number;
   gradeCount: number;
+  planCount: number;
   savedAt: number | null;
 };
 
@@ -63,6 +64,7 @@ export function summarizeState(state: AppState, savedAt: number | null = null): 
   return {
     placedCount: normalized.placements.length,
     gradeCount: normalized.placements.filter((item) => Boolean(item.grade)).length,
+    planCount: normalized.plans.length,
     savedAt,
   };
 }

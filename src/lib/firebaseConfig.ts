@@ -10,4 +10,4 @@ export const firebaseConfig = {
 export const CLOUD_COLLECTION = "users";
 export const CLOUD_DATA_DOC = "data";
 export const CLOUD_ROADMAP_DOC = "graduationRoadmap";
-export const CLOUD_SCHEMA_VERSION = 1;
+export const CLOUD_SCHEMA_VERSION = 2;

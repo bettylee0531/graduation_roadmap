@@ -1,5 +1,6 @@
 import type {
   AppState,
+  CoursePlan,
   DateItem,
   EnglishScores,
   GradeScales,
@@ -7,6 +8,9 @@ import type {
   Placement,
   RequirementTargets,
 } from "./types.ts";
+
+export const DEFAULT_PLAN_ID = "plan-a";
+export const DEFAULT_PLAN_NAME = "A안";
 
 export interface FactItem {
   title: string;
@@ -290,10 +294,27 @@ export const DEFAULT_EXTRA_CREDIT: Partial<Record<Placement["term"], boolean>> =
   "28-2": true,
 };
 
-export function defaultState(): AppState {
+export function clonePlacements(placements: Placement[]): Placement[] {
+  return placements.map((item) => ({ ...item }));
+}
+
+export function makePlan(id: string, name: string, placements: Placement[], at = 0): CoursePlan {
   return {
-    version: 2,
-    placements: DEFAULT_PLACEMENTS.map((item) => ({ ...item })),
+    id,
+    name,
+    placements: clonePlacements(placements),
+    createdAt: at,
+    updatedAt: at,
+  };
+}
+
+export function defaultState(): AppState {
+  const placements = clonePlacements(DEFAULT_PLACEMENTS);
+  return {
+    version: 3,
+    placements,
+    plans: [makePlan(DEFAULT_PLAN_ID, DEFAULT_PLAN_NAME, placements)],
+    selectedPlanId: DEFAULT_PLAN_ID,
     customCourses: [],
     targets: { ...DEFAULT_TARGETS },
     scales: {
