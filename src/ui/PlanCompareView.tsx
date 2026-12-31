@@ -1,12 +1,84 @@
 import { useMemo, useState } from "react";
-import type { AppState, TermId } from "../data/types.ts";
-import { TERMS } from "../data/types.ts";
-import { comparePlans } from "../lib/compare.ts";
+import type { AppState } from "../data/types.ts";
+import { comparePlans, type TermCompareSection, type TermPlanList } from "../lib/compare.ts";
 import { fmt } from "./parts.tsx";
 
-function termLabel(termId: TermId | null) {
-  if (!termId) return "없음";
-  return TERMS.find((term) => term.id === termId)?.label ?? termId;
+function creditText(list: TermPlanList) {
+  const warn = list.overExtra ? " · 22학점 넘음" : list.overRegular ? " · 19학점 넘음" : "";
+  return `${list.credits}학점${warn}`;
+}
+
+function creditTone(list: TermPlanList) {
+  if (list.overExtra) return "over-extra";
+  if (list.overRegular) return "over-regular";
+  return "";
+}
+
+function CourseList({ list }: { list: TermPlanList }) {
+  if (list.courses.length === 0) return <p className="empty">이 학기에 넣은 과목이 없습니다.</p>;
+  return (
+    <ul className="compare-course-list">
+      {list.courses.map((course) => (
+        <li
+          key={course.courseId}
+          className={[
+            "compare-course",
+            course.cue ? `cue-${course.cue}` : "",
+            course.differs ? "diff" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          <div>
+            <div className="course-name">{course.name}</div>
+            <div className="sub">
+              {course.credits}학점
+              {course.label ? ` · ${course.label}` : ""}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TermBlock({ section }: { section: TermCompareSection }) {
+  const body = (
+    <div className="compare-term-grid" style={{ ["--plan-count" as string]: String(section.plans.length) }}>
+      {section.plans.map((list) => (
+        <div key={list.planId} className="compare-term-plan">
+          <div className="compare-term-plan-h">
+            <b>{list.name}</b>
+            <span className={creditTone(list)}>{creditText(list)}</span>
+          </div>
+          <CourseList list={list} />
+        </div>
+      ))}
+    </div>
+  );
+
+  if (section.shared) {
+    return (
+      <details className="compare-term card">
+        <summary>
+          <b>{section.label}</b>
+          <span className="sub">모든 안이 같아요</span>
+        </summary>
+        {body}
+      </details>
+    );
+  }
+
+  return (
+    <section className="compare-term card">
+      <div className="compare-term-h">
+        <b>{section.label}</b>
+        {section.season ? <span className="sub">계절학기</span> : <span className="sub">기본 19 · 추가 22</span>}
+        {section.sameAcrossPlans ? <span className="sub">모든 안이 같아요</span> : null}
+      </div>
+      {body}
+    </section>
+  );
 }
 
 export function PlanCompareView({
@@ -40,7 +112,7 @@ export function PlanCompareView({
           </button>
         </div>
       </div>
-      <p className="note">두세 안을 골라 학기 학점, 졸업 요건, 과목 차이를 나란히 봅니다. 이미 들은 학기와 성적은 모든 안이 같습니다.</p>
+      <p className="note">두세 안을 골라 학기 학점, 졸업 요건, 학기별 과목을 나란히 봅니다. 이미 들은 학기와 성적은 모든 안이 같습니다.</p>
       <div className="plan-switch" role="group" aria-label="비교할 안 고르기">
         {state.plans.map((plan) => {
           const on = picked.includes(plan.id);
@@ -75,15 +147,6 @@ export function PlanCompareView({
                     {cell.met ? "" : " · 부족"}
                   </p>
                 ))}
-                {column.termCredits.map((cell) => {
-                  const tone = cell.overExtra ? "over-extra" : cell.overRegular ? "over-regular" : "";
-                  return (
-                    <p key={cell.termId} className={tone}>
-                      {cell.label} {cell.credits}학점
-                      {cell.overExtra ? " · 22학점 넘음" : cell.overRegular ? " · 19학점 넘음" : ""}
-                    </p>
-                  );
-                })}
               </article>
             ))}
           </div>
@@ -125,75 +188,19 @@ export function PlanCompareView({
                     })}
                   </tr>
                 ))}
-                {TERMS.map((term, termIndex) => (
-                  <tr key={term.id}>
-                    <th>
-                      {term.label}
-                      {term.kind === "regular" ? <div className="sub">기본 19 · 추가 22</div> : <div className="sub">계절학기</div>}
-                    </th>
-                    {comparison.columns.map((column) => {
-                      const cell = column.termCredits[termIndex];
-                      const tone = cell.overExtra ? "over-extra" : cell.overRegular ? "over-regular" : "";
-                      return (
-                        <td key={column.planId} className={tone}>
-                          {cell.credits}학점
-                          {cell.overExtra ? " · 22학점 넘음" : cell.overRegular ? " · 19학점 넘음" : ""}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
               </tbody>
             </table>
           </div>
 
           <div className="section-h">
-            <h2>과목 차이</h2>
-            <p>한 안에만 있거나, 안마다 학기가 다른 과목입니다.</p>
+            <h2>학기별 과목</h2>
+            <p>{comparison.diffCount ? `다른 과목 ${comparison.diffCount}개` : "고른 안의 과목과 학기가 같습니다."}</p>
           </div>
-          {comparison.diffs.length === 0 ? (
-            <div className="alert ok">고른 안의 과목과 학기가 같습니다.</div>
-          ) : (
-            <>
-              <div className="compare-stack">
-                {comparison.diffs.map((diff) => (
-                  <article key={diff.courseId} className="card">
-                    <b>{diff.name}</b>
-                    <p className="sub">{diff.kind === "only" ? "한쪽에만 있음" : "학기가 다름"}</p>
-                    {comparison.columns.map((column) => (
-                      <p key={column.planId}>
-                        {column.name}: {termLabel(diff.byPlan[column.planId] ?? null)}
-                      </p>
-                    ))}
-                  </article>
-                ))}
-              </div>
-              <div className="compare-scroll compare-wide">
-                <table className="compare-table">
-                  <thead>
-                    <tr>
-                      <th>과목</th>
-                      <th>차이</th>
-                      {comparison.columns.map((column) => (
-                        <th key={column.planId}>{column.name}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {comparison.diffs.map((diff) => (
-                      <tr key={diff.courseId}>
-                        <td className="course-name">{diff.name}</td>
-                        <td>{diff.kind === "only" ? "한쪽에만 있음" : "학기가 다름"}</td>
-                        {comparison.columns.map((column) => (
-                          <td key={column.planId}>{termLabel(diff.byPlan[column.planId] ?? null)}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+          <div className="compare-terms">
+            {comparison.terms.map((section) => (
+              <TermBlock key={section.termId} section={section} />
+            ))}
+          </div>
         </>
       ) : null}
     </div>

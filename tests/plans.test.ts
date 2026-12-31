@@ -129,8 +129,25 @@ describe("여러 수강 계획", () => {
     expect(comparison.columns[0].graduatesBy282).toBe(false);
     expect(comparison.diffs.some((item) => item.courseId === "BHGA26015" && item.kind === "moved")).toBe(true);
     expect(comparison.diffs.some((item) => item.courseId === "BHGA11881" && item.kind === "only")).toBe(true);
+    expect(comparison.diffCount).toBe(2);
     const term282 = comparison.columns[1].termCredits.find((item) => item.termId === "28-2");
     expect(term282?.regularCap).toBe(19);
     expect(term282?.extraCap).toBe(22);
+
+    const shared = comparison.terms.find((item) => item.termId === "26-1");
+    expect(shared?.shared).toBe(true);
+    expect(shared?.sameAcrossPlans).toBe(true);
+    expect(comparison.terms.some((item) => item.termId === "27-w")).toBe(false);
+
+    const term272A = comparison.terms.find((item) => item.termId === "27-2")?.plans.find((item) => item.planId === state.plans[0].id);
+    const moved = term272A?.courses.find((item) => item.courseId === "BHGA26015");
+    expect(moved?.differs).toBe(true);
+    expect(moved?.label).toBe("다른 학기: 2028-2");
+
+    const term281A = comparison.terms.find((item) => item.termId === "28-1")?.plans.find((item) => item.planId === state.plans[0].id);
+    const onlyA = term281A?.courses.find((item) => item.courseId === "BHGA11881");
+    expect(onlyA?.differs).toBe(true);
+    expect(onlyA?.label).toBe("이 안에만");
+    expect(onlyA?.credits).toBe(3);
   });
 });
