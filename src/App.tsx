@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { AppState } from "./data/types.ts";
 import { evaluate, filled, metricById } from "./lib/engine.ts";
 import { mockModeFromSearch, seedMockLocalState } from "./lib/mockBackend.ts";
+import { reconcilePlans, selectedPlan } from "./lib/plans.ts";
 import { loadState, saveState } from "./lib/storage.ts";
 import { useCloudSync } from "./lib/useCloudSync.ts";
 import { fmt } from "./ui/parts.tsx";
@@ -41,7 +42,10 @@ export default function App() {
   const [tab, setTab] = useState<TabId>(tabFromHash);
   const [toast, setToast] = useState<string | null>(null);
   const report = useMemo(() => evaluate(state), [state]);
-  const sync = useCloudSync({ state, setState, onToast: setToast });
+  const setAppState = (value: AppState | ((prev: AppState) => AppState)) => {
+    setState((prev) => reconcilePlans(typeof value === "function" ? value(prev) : value));
+  };
+  const sync = useCloudSync({ state, setState: setAppState, onToast: setToast });
 
   useEffect(() => saveState(state), [state]);
   useEffect(() => {
@@ -96,13 +100,13 @@ export default function App() {
       <main className="wrap">
         {notice ? <p className="alert notice no-print">{notice}</p> : null}
         <section className={tab === "dash" ? "view on" : "view"} id="view-dash">
-          <DashboardView state={state} setState={setState} report={report} onToast={setToast} />
+          <DashboardView state={state} setState={setAppState} report={report} onToast={setToast} />
         </section>
         <section className={tab === "plan" ? "view on" : "view"} id="view-plan">
-          <PlannerView state={state} setState={setState} report={report} />
+          <PlannerView state={state} setState={setAppState} report={report} />
         </section>
         <section className={tab === "teach" ? "view on" : "view"} id="view-teach">
-          <TeachView state={state} setState={setState} report={report} />
+          <TeachView state={state} setState={setAppState} report={report} />
         </section>
         <section className={tab === "courses" ? "view on" : "view"} id="view-courses">
           <CoursesView state={state} />
@@ -110,7 +114,7 @@ export default function App() {
         <section className={tab === "settings" ? "view on" : "view"} id="view-settings">
           <SettingsView
             state={state}
-            setState={setState}
+            setState={setAppState}
             onToast={setToast}
             sync={sync.snapshot}
             onSignIn={() => void sync.signIn()}
@@ -136,6 +140,7 @@ function CreditSummary({ state, report }: { state: AppState; report: ReturnType<
   const total = metricById(report, "total");
   return (
     <div className="credit-bar" aria-label="현재 계획 학점">
+      <span>{selectedPlan(state).name}</span>
       <span className="edu">교육공학 전필 {fmt(filled(required.credits!.bucket))}/{fmt(required.credits!.target)}</span>
       <span className="edu">교육공학 전선 {fmt(filled(elective.credits!.bucket))}/{fmt(state.targets.edutechElective)}</span>
       <span className="eng">영어교육 {fmt(filled(english.credits!.bucket))}/{fmt(state.targets.englishMajor)}</span>

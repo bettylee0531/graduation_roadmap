@@ -64,6 +64,7 @@ describe("동기화 도우미", () => {
     expect(statesEqual(a, b)).toBe(true);
     const docA = buildCloudDoc(a, 100);
     const docB = buildCloudDoc(b, 999);
+    expect(docA.schemaVersion).toBe(2);
     expect(statesEqual(docA.state, docB.state)).toBe(true);
     b.nonCredit.serviceHours = 28;
     expect(statesEqual(a, b)).toBe(false);
@@ -74,6 +75,7 @@ describe("동기화 도우미", () => {
     const summary = summarizeState(state, 123);
     expect(summary.placedCount).toBe(state.placements.length);
     expect(summary.gradeCount).toBe(state.placements.filter((item) => item.grade).length);
+    expect(summary.planCount).toBe(1);
     expect(summary.savedAt).toBe(123);
   });
 
@@ -85,6 +87,8 @@ describe("동기화 도우미", () => {
     });
     expect(doc?.updatedAt).toBe(50);
     expect(doc?.state.placements.length).toBe(defaultState().placements.length);
+    expect(doc?.state.plans[0].name).toBe("A안");
+    expect(doc?.schemaVersion).toBe(1);
   });
 
   it("방금 올린 기록이 다시 오면 화면을 흔들지 않는다", () => {

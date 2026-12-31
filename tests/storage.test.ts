@@ -18,6 +18,7 @@ describe("저장된 기준", () => {
     expect(next.targets.engBasicCredits).toBe(21);
     expect(next.placements.find((item) => item.courseId === "BHGA18033")?.grade).toBe("A+");
     expect(next.placements).toHaveLength(saved.placements.length);
+    expect(next.plans[0].name).toBe("A안");
     expect("englishRequiredInside" in next.targets).toBe(false);
     expect("englishElective" in next.targets).toBe(false);
   });
