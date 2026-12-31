@@ -60,7 +60,34 @@ export function PlanCompareView({
       {picked.length < 2 ? <p className="alert">비교하려면 안을 두 개 이상 골라 주세요.</p> : null}
       {comparison.columns.length >= 2 ? (
         <>
-          <div className="compare-scroll">
+          <div className="compare-stack">
+            {comparison.columns.map((column) => (
+              <article key={column.planId} className="card">
+                <h3>{column.name}</h3>
+                <p>
+                  <span className={column.graduatesBy282 ? "pill ok" : "pill warn"}>
+                    {column.graduatesBy282 ? "2029년 2월 졸업 가능" : "2029년 2월 졸업 아직 부족"}
+                  </span>
+                </p>
+                {column.requirements.map((cell) => (
+                  <p key={cell.id} className={cell.met ? "sub" : "compare-short"}>
+                    {cell.label} {fmt(cell.value)} / {fmt(cell.target)}
+                    {cell.met ? "" : " · 부족"}
+                  </p>
+                ))}
+                {column.termCredits.map((cell) => {
+                  const tone = cell.overExtra ? "over-extra" : cell.overRegular ? "over-regular" : "";
+                  return (
+                    <p key={cell.termId} className={tone}>
+                      {cell.label} {cell.credits}학점
+                      {cell.overExtra ? " · 22학점 넘음" : cell.overRegular ? " · 19학점 넘음" : ""}
+                    </p>
+                  );
+                })}
+              </article>
+            ))}
+          </div>
+          <div className="compare-scroll compare-wide">
             <table className="compare-table">
               <thead>
                 <tr>
@@ -127,30 +154,45 @@ export function PlanCompareView({
           {comparison.diffs.length === 0 ? (
             <div className="alert ok">고른 안의 과목과 학기가 같습니다.</div>
           ) : (
-            <div className="compare-scroll">
-              <table className="compare-table">
-                <thead>
-                  <tr>
-                    <th>과목</th>
-                    <th>차이</th>
+            <>
+              <div className="compare-stack">
+                {comparison.diffs.map((diff) => (
+                  <article key={diff.courseId} className="card">
+                    <b>{diff.name}</b>
+                    <p className="sub">{diff.kind === "only" ? "한쪽에만 있음" : "학기가 다름"}</p>
                     {comparison.columns.map((column) => (
-                      <th key={column.planId}>{column.name}</th>
+                      <p key={column.planId}>
+                        {column.name}: {termLabel(diff.byPlan[column.planId] ?? null)}
+                      </p>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {comparison.diffs.map((diff) => (
-                    <tr key={diff.courseId}>
-                      <td className="course-name">{diff.name}</td>
-                      <td>{diff.kind === "only" ? "한쪽에만 있음" : "학기가 다름"}</td>
+                  </article>
+                ))}
+              </div>
+              <div className="compare-scroll compare-wide">
+                <table className="compare-table">
+                  <thead>
+                    <tr>
+                      <th>과목</th>
+                      <th>차이</th>
                       {comparison.columns.map((column) => (
-                        <td key={column.planId}>{termLabel(diff.byPlan[column.planId] ?? null)}</td>
+                        <th key={column.planId}>{column.name}</th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {comparison.diffs.map((diff) => (
+                      <tr key={diff.courseId}>
+                        <td className="course-name">{diff.name}</td>
+                        <td>{diff.kind === "only" ? "한쪽에만 있음" : "학기가 다름"}</td>
+                        {comparison.columns.map((column) => (
+                          <td key={column.planId}>{termLabel(diff.byPlan[column.planId] ?? null)}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </>
       ) : null}

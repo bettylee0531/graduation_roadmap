@@ -245,9 +245,17 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .compare-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .compare-table { min-width: 520px; }
 .compare-table th, .compare-table td { white-space: nowrap; }
-.compare-table td.over-regular { background: #fbf4dc; color: #7a5c00; font-weight: 700; }
-.compare-table td.over-extra { background: #fbeaec; color: #7a1a22; font-weight: 700; }
+.compare-table td.over-regular, .compare-stack .over-regular { background: #fbf4dc; color: #7a5c00; font-weight: 700; }
+.compare-table td.over-extra, .compare-stack .over-extra { background: #fbeaec; color: #7a1a22; font-weight: 700; }
 .compare-short { color: var(--bad); font-weight: 700; }
+.compare-stack { display: none; }
+.compare-stack .card h3 { font-size: 15px; margin-bottom: 8px; }
+.compare-stack .card p { margin: 4px 0; }
+@media (max-width: 640px) {
+  .compare-wide { display: none; }
+  .compare-stack { display: grid; gap: 10px; }
+  .compare-panel .section-h { flex-direction: column; align-items: flex-start; }
+}
 .plan-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 10px 0 0; color: var(--ink-2); font-size: 13px; font-weight: 650; }
 .plan-legend .swatch::before {
   content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px;
